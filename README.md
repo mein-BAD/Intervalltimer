@@ -2,7 +2,7 @@
 
 Intervalltimer mit Musik für das Training. Als Web-App (PWA) auf Handy und Tablet installierbar, ohne Anmeldung.
 
-- Vorlaufzeit, Trainingszeit, Pause, Sätze, Übungen und Übungswechsel einstellbar
+- Vorlaufzeit, Trainingszeit, Pause, Sätze und Übungen einstellbar, auf Wunsch eine längere Pause nach jeder Übung oder Runde
 - Alle Sätze einer Übung nacheinander oder als Zirkel
 - Musik beim Training aus einer YouTube-Playlist (öffentlich oder nicht gelistet) oder aus eigenen Dateien
 - In der Pause leiser, angehalten oder gleich laut

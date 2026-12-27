@@ -1,5 +1,5 @@
 // Bei jeder neuen Version hochzählen, damit alle Geräte die neuen Dateien holen
-const V = 'intervalltimer-3';
+const V = 'intervalltimer-4';
 const FILES = ['./', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', 'icons/512.png',
   'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V)

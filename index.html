@@ -67,6 +67,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <header><h1>Intervalltimer</h1><div class="num" id="total"></div><p id="sum"></p><div class="strip" id="prev" aria-hidden="true"></div></header>
 <main>
 <section><h2>Zeiten und Ablauf</h2><div id="rows"></div>
+<label class="check" id="extrabox"><input type="checkbox" id="extra"><span id="extral"></span></label>
 <div style="margin-top:14px"><label for="order">Reihenfolge</label>
 <select class="field" id="order"><option value="sets">Alle Sätze einer Übung, dann die nächste</option><option value="circuit">Zirkel: alle Übungen, dann die nächste Runde</option></select></div>
 <details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer">Übungen benennen</summary><div id="names"></div></details></section>
@@ -101,24 +102,26 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 const $=i=>document.getElementById(i);
 // Felder: Schlüssel, Name, Hinweis, Minimum, Maximum, Schritt, ist Zeit
 const F=[['prep','Vorlaufzeit','vor der ersten Übung',0,300,5,1],['work','Trainingszeit','pro Satz',5,3600,5,1],['rest','Pause','zwischen den Sätzen',0,1800,5,1],
-['sets','Sätze','pro Übung',1,50,1,0],['ex','Übungen','',1,30,1,0],['exRest','Übungswechsel','Pause zwischen den Übungen',0,1800,5,1]];
-const BASE={prep:10,work:40,rest:20,sets:3,ex:5,exRest:60,order:'sets',names:[]};
-const START=[{name:'Kraft 40/20',cfg:BASE},{name:'Tabata 20/10',cfg:{...BASE,work:20,rest:10,sets:8,ex:1,exRest:0}},{name:'Zirkel 45/15',cfg:{...BASE,work:45,rest:60,sets:3,ex:6,exRest:15,order:'circuit'}}];
-const LABEL={prep:'Mach dich bereit',work:'Training',rest:'Pause',big:'Übungswechsel'};
+['sets','Sätze','pro Übung',1,50,1,0],['ex','Übungen','',1,30,1,0],['exRest','Lange Pause','',0,1800,5,1]];
+const BASE={prep:10,work:40,rest:20,sets:3,ex:5,exRest:60,extra:false,order:'sets',names:[]};
+const START=[{name:'Kraft 40/20',cfg:BASE},{name:'Tabata 20/10',cfg:{...BASE,work:20,rest:10,sets:8,ex:1}},{name:'Zirkel 45/15',cfg:{...BASE,work:45,rest:15,sets:3,ex:6,exRest:60,extra:true,order:'circuit'}}];
+const LABEL={prep:'Mach dich bereit',work:'Training',rest:'Pause',big:'Lange Pause'};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('itimer.'+k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem('itimer.'+k,JSON.stringify(v));return true}catch{return false}};
-let cfg={...BASE,...load('cfg',{})},progs=load('progs',START),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
+// Ältere Fassung hatte immer zwei Pausen, im Zirkel mit vertauschter Bedeutung
+const upgrade=(c,keep)=>{if(!('extra'in c)&&c.work){if(c.order==='circuit')[c.rest,c.exRest]=[c.exRest,c.rest];c.extra=keep&&c.rest!==c.exRest}return c};
+let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const parse=t=>{const m=t.trim().match(/^(\d+)(?::(\d{1,2}))?$/);return m?(m[2]!==undefined?m[1]*60+ +m[2]:+m[1]):NaN};
 
-// Ablaufplan: im Zirkel ist "Pause" die Pause zwischen den Runden
+// Ablaufplan: eine Pause für alles; auf Wunsch eine längere, wenn die Übung (im Zirkel: die Runde) wechselt
 function build(c){
   const p=[];if(c.prep)p.push({t:'prep',s:c.prep,e:0,n:1});
   const circ=c.order==='circuit',A=circ?c.sets:c.ex,B=circ?c.ex:c.sets;
   for(let a=0;a<A;a++)for(let b=0;b<B;b++){
     const e=circ?b:a,n=(circ?a:b)+1;p.push({t:'work',s:c.work,e,n});
     if(a===A-1&&b===B-1)continue;
-    const change=circ?b<B-1:b===B-1,s=change?c.exRest:c.rest;
+    const change=c.extra&&b===B-1,s=change?c.exRest:c.rest;
     if(s)p.push({t:change?'big':'rest',s,e,n});
   }return p}
 const exName=(c,e)=>c.names[e]||'Übung '+(e+1);
@@ -129,7 +132,10 @@ $('rows').innerHTML=F.map(([k,l,h])=>`<div class="row"><label for="f-${k}">${l}<
 function draw(){
   for(const [k,,,,,,t] of F)$('f-'+k).value=t?fmt(cfg[k]):cfg[k];
   const circ=cfg.order==='circuit';
-  $('h-rest').textContent=circ?'zwischen den Runden':'zwischen den Sätzen';$('h-sets').textContent=circ?'Runden durch den Zirkel':'pro Übung';
+  const many=circ?cfg.sets>1:cfg.ex>1,ext=cfg.extra&&many;
+  $('h-rest').textContent=ext||cfg.ex===1?(circ?'zwischen den Übungen':'zwischen den Sätzen'):'zwischen Sätzen und Übungen';
+  $('f-exRest').parentElement.hidden=!ext;$('h-exRest').textContent=circ?'nach jeder Runde':'nach jeder Übung';
+  $('extrabox').hidden=!many;$('extra').checked=cfg.extra;$('extral').textContent=circ?'Nach jeder Runde länger pausieren':'Nach jeder Übung länger pausieren';$('h-sets').textContent=circ?'Runden durch den Zirkel':'pro Übung';
   $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;
   const p=build(cfg);$('total').textContent=fmt(p.reduce((a,x)=>a+x.s,0));
   const W=cfg.sets*cfg.ex;$('sum').textContent=`Gesamtdauer, davon ${fmt(W*cfg.work)} Training in ${W} ${W===1?'Satz':'Sätzen'}`;
@@ -145,6 +151,7 @@ for(const b of document.querySelectorAll('.row button')){let held=false;
   b.onpointerdown=()=>{held=false;release();hold=setTimeout(()=>{held=true;hold=setInterval(()=>step(b),90)},450)};
   b.onpointerup=b.onpointerleave=b.onpointercancel=release;b.onclick=()=>{if(!held)step(b);held=false}}
 for(const [k,,,,,,t] of F){const i=$('f-'+k);i.onfocus=()=>i.select();i.onchange=()=>set(k,t?parse(i.value):parseInt(i.value,10));i.onkeydown=e=>{if(e.key==='Enter')i.blur()}}
+$('extra').onchange=e=>{cfg.extra=e.target.checked;draw()};
 $('order').onchange=e=>{cfg.order=e.target.value;draw()};
 $('names').oninput=e=>{cfg.names[e.target.dataset.i]=e.target.value.trim();store('cfg',cfg)};
 for(const k of['sound','awake'])$(k).onchange=e=>{opt[k]=e.target.checked;store('opt',opt)};
@@ -310,7 +317,7 @@ if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg=d.cfg;draw();drawProgs();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};draw();drawProgs();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
