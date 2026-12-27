@@ -1,6 +1,6 @@
 // Bei jeder neuen Version hochzählen, damit alle Geräte die neuen Dateien holen
-const V = 'intervalltimer-9';
-const FILES = ['./', 'manifest.webmanifest', 'icons/stoppuhr-180.png', 'icons/stoppuhr-192.png', 'icons/stoppuhr-512.png',
+const V = 'intervalltimer-10';
+const FILES = ['./', 'manifest.webmanifest', 'icons/stoppuhr-orange-180.png', 'icons/stoppuhr-orange-192.png', 'icons/stoppuhr-orange-512.png',
   'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V)
   .then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
