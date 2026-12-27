@@ -203,12 +203,16 @@ $('test').onclick=()=>{audio();setTimeout(()=>{[0,.4,.8].forEach(a=>beep(880,.13
 // Musik. Lautstärke läuft über Web Audio, weil iPhones audio.volume ignorieren.
 const DUCK=.25; // Anteil der Lautstärke in der Pause
 const el=new Audio();let gain,own=[],list=[],pos=0,url,want=false,job=0,stopT,trial=false,fails=0,loaded=false;
-const tracks=()=>opt.src==='own'?own.map(o=>({name:o.name,get:async()=>o.blob})):[];
+// Zuletzt gelaufener Titel je Musikquelle, damit das nächste Training dort weitermacht
+let lastSong=load('last',{});
+const remember=id=>{if(id&&lastSong[opt.src]!==id){lastSong[opt.src]=id;store('last',lastSong)}};
+const tracks=()=>opt.src==='own'?own.map(o=>({id:o.id,name:o.name,get:async()=>o.blob})):[];
 function wire(){audio();if(gain||!ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination)}
-function queue(){list=tracks();pos=0;loaded=false;fails=0;if(opt.mix)for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}}
+function queue(){list=tracks();pos=0;loaded=false;fails=0;if(opt.mix)for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  const k=list.findIndex(t=>t.id===lastSong[opt.src]);if(k>0){if(opt.mix)list.unshift(...list.splice(k,1));else pos=k}}
 async function cue(){const my=++job,t=list[pos];if(!t)return;loaded=false;
-  try{const b=await t.get();if(my!==job)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);el.src=url;loaded=true;songName();if(want)await el.play();fails=0}
+  try{const b=await t.get();if(my!==job)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);el.src=url;loaded=true;songName();if(run)remember(t.id);if(want)await el.play();fails=0}
   catch(e){if(my===job&&e?.name!=='NotAllowedError'&&e?.name!=='AbortError'&&++fails<list.length)next()}}
 function next(){if(!list.length)return;pos=(pos+1)%list.length;cue()}
 el.onended=next;el.onerror=()=>{if(loaded&&++fails<list.length)next()};
@@ -226,15 +230,15 @@ function ytHint(t){if(run?.wait)$('what').textContent=t}
 function ytCue(){const y=yts.find(x=>'yt:'+x.id===opt.src);if(!y)return;ypSrc=opt.src;ypBad=0;
   if(y.kind==='list')yp.cuePlaylist({listType:'playlist',list:y.id});else yp.cueVideoById(y.id)}
 function ytState(e){const S=e.data;
-  if(S===5){if(ypSrc!==opt.src||!run)return;const l=yp.getPlaylist?.();if(l?.length){yp.setLoop(true);yp.setShuffle(opt.mix);if(run.wait)yp.playVideoAt(0)}else if(run.wait)yp.playVideo()}
-  if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo()}
+  if(S===5){if(ypSrc!==opt.src||!run)return;const l=yp.getPlaylist?.();if(l?.length){yp.setLoop(true);if(run.wait){const k=l.indexOf(lastSong[opt.src]);yp.playVideoAt(k>=0?k:opt.mix?Math.floor(Math.random()*l.length):0)}}else if(run.wait)yp.playVideo()}
+  if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();remember(yp.getPlaylist?.()?.[yp.getPlaylistIndex()]);if(run.wait){yp.setShuffle(opt.mix);begin()}else if(run.nomusic||!wantYt())yp.pauseVideo()}
   if(S===0&&run&&!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}}
 function ytError(e){const n=yp.getPlaylist?.()?.length||1;
   if([100,101,150].includes(e.data)&&++ypBad<Math.min(n,8))return yp.nextVideo();
   ytHint('YouTube kann diese Playlist nicht abspielen. Prüfe, ob sie öffentlich oder nicht gelistet ist.')}
 function ytStart(){$('ytbox').hidden=false;document.body.classList.add('yt');clearTimeout(ypTimer);
   ypTimer=setTimeout(()=>ytHint('Tippe im Video auf Abspielen. Danach startet das Training.'),5000);
-  if(ypReady){if(ypSrc!==opt.src)ytCue();else{yp.setShuffle(opt.mix);yp.playVideo()}return}
+  if(ypReady){if(ypSrc!==opt.src)ytCue();else{yp.seekTo(0,true);yp.playVideo()}return}
   if(yp)return;
   ytApi().then(()=>{if(yp)return;yp=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ypReady=true;if(run?.wait)ytCue()},onStateChange:ytState,onError:ytError}})})
     .catch(()=>{clearTimeout(ypTimer);ytHint('YouTube ist nicht erreichbar. Prüfe die Internetverbindung.')})}
