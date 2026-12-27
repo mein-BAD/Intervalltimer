@@ -40,6 +40,7 @@ main{padding:24px max(5vw,16px) 120px;display:grid;gap:34px;max-width:1240px;mar
 small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
 .line{display:flex;gap:8px;margin-top:12px}.line>:first-child{flex:1}
 .field{width:100%;height:48px;border:2px solid var(--soft);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+#offer{background:var(--prep);color:#1b0a02;padding:16px max(5vw,16px)}#offer p{margin:0}#offer button{background:#1b0a02;color:#fff;flex:1}
 #favs{display:flex;flex-wrap:wrap;gap:8px;padding:16px max(5vw,16px) 0;max-width:1240px;margin:auto}
 #favs button{display:flex;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere}#favs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 svg.star{width:24px;height:24px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}.fav svg.star{fill:var(--prep);stroke:light-dark(#a87800,#ffc91f)}
@@ -72,6 +73,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 </style></head><body>
 <div id="setup">
 <header><h1>Intervalltimer</h1><div class="num" id="total"></div><p id="sum"></p><div class="strip" id="prev" aria-hidden="true"></div></header>
+<div id="offer" hidden><p id="offert"></p><div class="line"><button id="offery">Übernehmen</button><button id="offern">Nein danke</button></div></div>
 <nav id="favs" aria-label="Favoriten" hidden></nav>
 <main>
 <section><h2>Zeiten und Ablauf</h2><div id="rows"></div>
@@ -82,6 +84,12 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <section><h2>Programme</h2><div id="progs"></div>
 <div class="line"><input class="field" id="pname" maxlength="40" placeholder="Name des Programms" aria-label="Name des Programms"><button id="save">Speichern</button></div>
 <small id="msg" role="status" style="margin-top:8px"></small>
+<details style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
+<small>Der Link enthält alle Programme und YouTube-Playlists von hier. Schick ihn dir selbst und füge ihn auf dem anderen Gerät unten ein.</small>
+<button id="tcopy" style="margin-top:8px;width:100%">Link mit meinen Programmen kopieren</button>
+<input class="field" id="tout" readonly hidden aria-label="Link mit deinen Programmen" style="margin-top:8px">
+<div class="line"><input class="field" id="tin" autocomplete="off" placeholder="Link hier einfügen" aria-label="Link mit Programmen einfügen"><button id="tuse">Übernehmen</button></div>
+<small id="tmsg" role="status" style="margin-top:8px"></small></details>
 <h2 style="margin-top:30px">Musik</h2>
 <label for="src">Was soll laufen?</label><select class="field" id="src"></select>
 <details id="ytadd" style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px" id="yttitle">YouTube-Playlist hinzufügen</summary>
@@ -194,6 +202,28 @@ function drawProgs(){
 $('save').onclick=()=>{const name=$('pname').value.trim();if(!name){$('msg').textContent='Gib dem Programm zuerst einen Namen.';$('pname').focus();return}
   const e={name,cfg:structuredClone(cfg)},i=progs.findIndex(p=>p.name===name);if(i<0)progs.push(opt.src?{...e,music:opt.src}:e);else progs[i]={...progs[i],...e};
   const ok=store('progs',progs);drawProgs();$('msg').textContent=!ok?'Dieser Browser lässt kein Speichern zu.':i<0?`„${name}“ gespeichert.`:`„${name}“ überschrieben.`};
+
+// Übertragen: Programme und Playlists stecken im Link hinter #t=, nichts läuft über einen Server
+const HOME='https://mein-bad.github.io/Intervalltimer/';
+function pack(){const o={p:progs.map(p=>{const c={};for(const k in BASE)if(k==='names'?p.cfg.names?.some(Boolean):p.cfg[k]!==BASE[k])c[k]=p.cfg[k];return{n:p.name,c,...(p.fav?{f:1}:{}),...(p.music!==undefined&&p.music!=='own'?{m:p.music}:{})}}),y:yts.map(y=>[y.id,y.kind,y.name])};
+  return HOME+'#t='+btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+// Alles aus dem Link wird geprüft, bevor es übernommen wird
+function unpack(t){const m=/#t=([\w-]+)/.exec(t);if(!m)return null;
+  try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),str=(v,n)=>String(v??'').trim().slice(0,n);
+    const y=(Array.isArray(o.y)?o.y:[]).slice(0,50).filter(a=>/^[\w-]{2,80}$/.test(a?.[0])).map(a=>({id:a[0],kind:a[1]==='video'?'video':'list',name:str(a[2],40)||'Playlist'}));
+    const p=(Array.isArray(o.p)?o.p:[]).slice(0,100).map(q=>{const c={...BASE,names:[]},x=q?.c||{};for(const f of F)if(Number.isFinite(x[f[0]]))c[f[0]]=Math.min(f[4],Math.max(f[3],Math.round(x[f[0]])));
+      if(x.order==='circuit')c.order='circuit';c.extra=x.extra===true;if(Array.isArray(x.names))c.names=Array.from(x.names.slice(0,30),v=>str(v,40));
+      const r={name:str(q?.n,40),cfg:c};if(q?.f)r.fav=true;if(q?.m===''||y.some(z=>'yt:'+z.id===q?.m))r.music=q.m;return r}).filter(q=>q.name);
+    return p.length||y.length?{p,y}:null}catch{return null}}
+function adopt(d){for(const y of d.y){const i=yts.findIndex(z=>z.id===y.id);if(i<0)yts.push(y);else yts[i]=y}
+  for(const q of d.p){const i=progs.findIndex(z=>z.name===q.name);if(i<0)progs.push(q);else progs[i]=q}
+  const ok=store('yts',yts)&&store('progs',progs);drawMusic();return ok?`${d.p.length} ${d.p.length===1?'Programm':'Programme'} und ${d.y.length} ${d.y.length===1?'Playlist':'Playlists'} übernommen.`:'Dieser Browser lässt kein Speichern zu.'}
+$('tcopy').onclick=async()=>{const l=pack();$('tout').hidden=false;$('tout').value=l;try{await navigator.clipboard.writeText(l);$('tmsg').textContent='Kopiert. Füge den Link jetzt zum Beispiel in WhatsApp ein.'}catch{$('tout').focus();$('tout').select();$('tmsg').textContent='Bitte kopiere den markierten Link von Hand.'}};
+$('tuse').onclick=()=>{const d=unpack($('tin').value);$('tmsg').textContent=d?adopt(d):'In diesem Text ist kein gültiger Link mit Programmen. Kopiere ihn bitte vollständig.';if(d)$('tin').value=''};
+function offer(){const d=unpack(location.hash);if(!d)return;$('offert').textContent=`Dieser Link enthält ${d.p.map(q=>'„'+q.name+'“').join(', ')||'Playlists'}. Hier übernehmen? Gleichnamige Programme werden ersetzt.`;$('offer').hidden=false;
+  const done=t=>{$('offert').textContent=t;$('offery').parentElement.hidden=true;try{history.replaceState(null,'',location.pathname+location.search)}catch{}if(!t)$('offer').hidden=true};
+  $('offery').parentElement.hidden=false;$('offery').onclick=()=>done(adopt(d));$('offern').onclick=()=>done('')}
+addEventListener('hashchange',offer);
 
 // Töne
 let ac;
@@ -355,7 +385,7 @@ if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;draw();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;draw();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic();offer()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
