@@ -40,8 +40,8 @@ small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
 #favs{display:flex;flex-wrap:wrap;gap:8px;padding:16px max(5vw,16px) 0;max-width:1240px;margin:auto}
 #favs button{display:flex;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere}#favs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 svg.star{width:24px;height:24px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}.fav svg.star{fill:var(--prep);stroke:light-dark(#a87800,#ffc91f)}
-#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line>:nth-child(2){flex:1;overflow-wrap:anywhere}
-#vol{width:100%;height:44px;accent-color:var(--work)}#own .line span{align-self:center;overflow-wrap:anywhere}
+#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line{flex-wrap:wrap}#progs .line>:nth-child(2){flex:1;overflow-wrap:anywhere}#progs select{flex:none;width:calc(100% - 56px);margin-left:56px;height:44px}
+#vol{width:100%;height:44px;accent-color:var(--work)}#own .line span{align-self:center;overflow-wrap:anywhere}#own .yt{flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--soft)}#own .yt span{flex:1 1 100%;font-weight:600}#own .yt :is(a,button){flex:1 1 auto;min-height:48px;padding:0 12px}#own a{display:grid;place-items:center;background:var(--soft);border-radius:10px;color:inherit;text-decoration:none;font-weight:600}
 #song{background:none;color:inherit;min-height:44px;font-size:16px;align-self:center;max-width:100%}
 #names{display:grid;gap:8px;margin-top:8px}
 label.check{display:flex;align-items:center;gap:12px;min-height:48px}
@@ -81,9 +81,9 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <small id="msg" role="status" style="margin-top:8px"></small>
 <h2 style="margin-top:30px">Musik</h2>
 <label for="src">Was soll laufen?</label><select class="field" id="src"></select>
-<details id="ytadd" style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">YouTube-Playlist hinzufügen</summary>
+<details id="ytadd" style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px" id="yttitle">YouTube-Playlist hinzufügen</summary>
 <input class="field" id="yturl" inputmode="url" autocomplete="off" placeholder="Link aus YouTube oder YouTube Music" aria-label="Link zur Playlist">
-<div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div>
+<div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div><button id="ytcancel" hidden style="margin-top:8px">Abbrechen</button>
 <small style="margin-top:8px">Die Playlist muss bei YouTube „Öffentlich“ oder „Nicht gelistet“ sein. Private Listen und „Musik, die ich mag“ lassen sich nicht einbinden.</small></details>
 <label for="inrest" style="display:block;margin-top:12px">In der Pause</label><select class="field" id="inrest"><option value="duck" id="duck">Musik wird leiser</option><option value="stop">Musik hält an</option><option value="full">Musik läuft gleich laut weiter</option></select>
 <label for="vol" style="display:block;margin-top:12px">Lautstärke der Musik</label><input type="range" id="vol" min="5" max="100" step="5">
@@ -163,7 +163,11 @@ for(const k of['sound','awake'])$(k).onchange=e=>{opt[k]=e.target.checked;store(
 
 // Programme
 const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
-function pick(p){cfg=structuredClone(p.cfg);$('pname').value=p.name;draw();$('msg').textContent=`„${p.name}“ geladen.`}
+// p.music: feste Musik des Programms; fehlt sie, gilt die Auswahl unter „Musik“ (opt.base)
+const hasSrc=v=>v===''||v==='own'&&own.length>0||yts.some(y=>'yt:'+y.id===v);
+function useMusic(p){endTrial();opt.src=[p.music,opt.base,''].find(v=>v!==undefined&&hasSrc(v));store('opt',opt);drawMusic()}
+function chooseMusic(v){opt.src=opt.base=v;store('opt',opt)}
+function pick(p){cfg=structuredClone(p.cfg);$('pname').value=p.name;useMusic(p);draw();$('msg').textContent=`„${p.name}“ geladen.`}
 const same=c=>F.every(f=>c[f[0]]===cfg[f[0]])&&c.order===cfg.order&&c.extra===cfg.extra;
 function drawFavs(){const f=progs.filter(p=>p.fav);$('favs').hidden=!f.length;
   $('favs').replaceChildren(...f.map(p=>{const b=document.createElement('button');b.className='fav';b.innerHTML=STAR;b.append(p.name);b.setAttribute('aria-pressed',same(p.cfg));b.onclick=()=>pick(p);return b}))}
@@ -179,10 +183,13 @@ function drawProgs(){
     f.onclick=()=>{p.fav=!p.fav;store('progs',progs);drawProgs();$('msg').textContent=p.fav?`„${p.name}“ steht jetzt oben.`:`„${p.name}“ ist kein Favorit mehr.`};
     x.textContent='Löschen';x.setAttribute('aria-label',p.name+' löschen');
     x.onclick=()=>{if(x.dataset.sure){progs.splice(progs.indexOf(p),1);store('progs',progs);drawProgs();$('msg').textContent=`„${p.name}“ gelöscht.`}else{x.dataset.sure=1;x.textContent='Wirklich?';setTimeout(()=>{delete x.dataset.sure;x.textContent='Löschen'},3000)}};
-    d.append(f,a,x);return d}));
+    const m=document.createElement('select');m.className='field';m.setAttribute('aria-label','Musik für '+p.name);
+    const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;m.append(o)};O('*','Keine feste Musik');O('','Immer ohne Musik');yts.forEach(y=>O('yt:'+y.id,'YouTube: '+y.name));if(own.length||p.music==='own')O('own','Eigene Musik');
+    m.value=p.music??'*';m.onchange=()=>{if(m.value==='*')delete p.music;else p.music=m.value;store('progs',progs);$('msg').textContent=`Musik für „${p.name}“ geändert.`;if(same(p.cfg))useMusic(p)};
+    d.append(f,a,x,m);return d}));
 }
 $('save').onclick=()=>{const name=$('pname').value.trim();if(!name){$('msg').textContent='Gib dem Programm zuerst einen Namen.';$('pname').focus();return}
-  const e={name,cfg:structuredClone(cfg)},i=progs.findIndex(p=>p.name===name);if(i<0)progs.push(e);else progs[i]={...e,fav:progs[i].fav};
+  const e={name,cfg:structuredClone(cfg)},i=progs.findIndex(p=>p.name===name);if(i<0)progs.push(opt.src?{...e,music:opt.src}:e);else progs[i]={...progs[i],...e};
   const ok=store('progs',progs);drawProgs();$('msg').textContent=!ok?'Dieser Browser lässt kein Speichern zu.':i<0?`„${name}“ gespeichert.`:`„${name}“ überschrieben.`};
 
 // Töne
@@ -235,11 +242,20 @@ function ytLevel(){const x=run?.plan[run.i];if(!x||run.left!=null||run.nomusic||
 const wantYt=()=>ytLevel()>0;
 function ytSync(){if(!ypReady||run?.wait)return;const v=ytLevel();if(v){yp.setVolume(Math.round(v*opt.vol));yp.playVideo()}else yp.pauseVideo()}
 function begin(){run.wait=false;run.end=Date.now()+run.left;run.left=null;audio();signal(run.plan[0].t);wake(true);show()}
+let editing=null;
+const ytLink=y=>y.kind==='list'?'https://www.youtube.com/playlist?list='+y.id:'https://www.youtube.com/watch?v='+y.id;
+function ytForm(y){editing=y;$('yttitle').textContent=y?`„${y.name}“ bearbeiten`:'YouTube-Playlist hinzufügen';$('ytsave').textContent=y?'Speichern':'Hinzufügen';$('ytcancel').hidden=!y;
+  $('yturl').value=y?ytLink(y):'';$('ytname').value=y?y.name:'';$('ytadd').open=!!y;if(y){$('mmsg').textContent='';$('ytadd').scrollIntoView({block:'center'});$('ytname').focus({preventScroll:true})}}
+$('ytcancel').onclick=()=>ytForm(null);
 $('ytsave').onclick=()=>{const y=parseYt($('yturl').value.trim()),m=t=>$('mmsg').textContent=t;
   if(!y)return m('Das ist kein YouTube-Link. Öffne die Playlist bei YouTube, tippe auf Teilen und kopiere den Link.');
   if(/^(LM|LL|WL)$/.test(y.id))return m('Diese Liste ist immer privat. Lege bei YouTube eine eigene Playlist an und stelle sie auf „Nicht gelistet“.');
+  
+  if(editing){const o=editing;if(yts.some(z=>z!==o&&z.id===y.id))return m('Diese Playlist ist schon in deiner Liste.');
+    const was='yt:'+o.id;o.name=$('ytname').value.trim()||o.name;o.id=y.id;o.kind=y.kind;const now='yt:'+o.id;if(opt.src===was)opt.src=now;if(opt.base===was)opt.base=now;for(const q of progs)if(q.music===was)q.music=now;store('progs',progs);
+    store('yts',yts);store('opt',opt);ytForm(null);drawMusic();return m(`„${o.name}“ gespeichert.`)}
   y.name=$('ytname').value.trim()||'Playlist '+(yts.length+1);const i=yts.findIndex(o=>o.id===y.id);if(i<0)yts.push(y);else yts[i]=y;
-  store('yts',yts);opt.src='yt:'+y.id;store('opt',opt);$('yturl').value=$('ytname').value='';$('ytadd').open=false;drawMusic();m(`„${y.name}“ ist ausgewählt und startet mit dem Training.`)};
+  store('yts',yts);chooseMusic('yt:'+y.id);ytForm(null);drawMusic();m(`„${y.name}“ ist ausgewählt und startet mit dem Training.`)};
 
 // level 0 = ausblenden und anhalten
 function level(v,sec=.6){if(!gain)return;clearTimeout(stopT);const g=gain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v*opt.vol/100*.8,t+sec);
@@ -253,7 +269,7 @@ const SILENT=(()=>{const n=800,b=new Uint8Array(44+n).fill(128),d=new DataView(b
 function endTrial(){if(!trial)return;trial=false;job++;level(0,.2);$('listen').textContent='Probe hören'}
 $('listen').onclick=()=>{if(trial)return endTrial();musicStart();if(!list.length){$('mmsg').textContent='Wähle zuerst aus, was laufen soll.';return}trial=true;level(1);$('listen').textContent='Anhalten'};
 $('song').onclick=()=>isYt()?yp?.nextVideo?.():next();
-$('src').onchange=e=>{endTrial();opt.src=e.target.value;store('opt',opt);drawMusic()};
+$('src').onchange=e=>{endTrial();chooseMusic(e.target.value);drawMusic()};
 $('inrest').onchange=e=>{opt.inrest=e.target.value;store('opt',opt)};
 $('mix').onchange=e=>{opt.mix=e.target.checked;store('opt',opt)};
 $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.1)};
@@ -266,8 +282,10 @@ function drawMusic(){
   $('src').replaceChildren(O('','Keine Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n?[O('own',`Eigene Musik (${n})`)]:[]));
   $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS&&isYt()?'Musik wird leiser (bei YouTube auf dem iPhone und iPad: hält an)':'Musik wird leiser';if(!yts.length)$('ytadd').open=true;
   $('src').value=opt.src;$('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix').checked=opt.mix;
+  drawProgs();
   const item=(name,del)=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=name;x.textContent='Entfernen';x.setAttribute('aria-label',name+' entfernen');x.onclick=del;d.append(t,x);return d};
-  $('own').replaceChildren(...yts.map(y=>item('YouTube: '+y.name,()=>{yts=yts.filter(z=>z!==y);store('yts',yts);drawMusic();store('opt',opt)})),
+  $('own').replaceChildren(...yts.map(y=>{const d=item('YouTube: '+y.name,()=>{if(editing===y)ytForm(null);yts=yts.filter(z=>z!==y);store('yts',yts);for(const q of progs)if(q.music==='yt:'+y.id)delete q.music;store('progs',progs);drawMusic();store('opt',opt)}),b=document.createElement('button'),a=document.createElement('a');d.className='line yt';
+      b.textContent='Bearbeiten';b.setAttribute('aria-label',y.name+' bearbeiten');b.onclick=()=>ytForm(y);a.textContent='Lieder ändern';a.href=ytLink(y);a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Lieder von '+y.name+' bei YouTube ändern');d.lastChild.before(b,a);return d}),
     ...own.map(o=>item(o.name,async()=>{endTrial();try{await db('readwrite',s=>s.delete(o.id));own=own.filter(y=>y!==o);drawMusic();store('opt',opt)}catch{$('mmsg').textContent='Das Entfernen hat nicht geklappt.'}})))}
 let ready=false;
 $('add').onclick=()=>$('files').click();
@@ -276,7 +294,7 @@ $('files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let
     const plays=o.blob.size&&await new Promise(done=>{const a=new Audio(),u=URL.createObjectURL(o.blob),end=v=>{clearTimeout(z);URL.revokeObjectURL(u);done(v)},z=setTimeout(()=>end(true),4000);a.preload='metadata';a.onloadedmetadata=()=>end(true);a.onerror=()=>end(false);a.src=u;a.load()});
     if(!plays){bad.push(f.name+' (nicht abspielbar)');continue}
     try{await db('readwrite',s=>s.put(o));own.push(o);ok++}catch{bad.push(f.name+' (kein Speicherplatz)')}}
-  if(ok){opt.src='own';store('opt',opt);navigator.storage?.persist?.().catch(()=>{})}
+  if(ok){chooseMusic('own');navigator.storage?.persist?.().catch(()=>{})}
   drawMusic();$('mmsg').textContent=(ok?`${ok} ${ok===1?'Stück':'Stücke'} hinzugefügt. `:'')+(bad.length?'Nicht übernommen: '+bad.join(', '):'')};
 
 // Bildschirm wach halten
@@ -330,7 +348,7 @@ if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};draw();drawProgs();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;draw();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
