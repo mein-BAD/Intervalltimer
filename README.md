@@ -13,4 +13,6 @@ Installieren: Seite im Handy-Browser öffnen, dann "Zum Startbildschirm" (iPhone
 
 Für eine neue Version die Nummer `V` in `sw.js` erhöhen, sonst behalten die Geräte die alte Fassung.
 
+Alte Icon-Dateien (`icons/180.png`, `icons/stoppuhr-*.png`) nicht löschen: Geräte mit einer älteren gespeicherten Seite fragen sie noch ab.
+
 Schrift Barlow: [SIL Open Font License](fonts/LICENSE.txt).
