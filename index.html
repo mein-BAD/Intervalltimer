@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Intervalltimer</title>
-<meta name="claude:search" content="Ein Intervalltimer für das Training. Man stellt Vorlaufzeit, Trainingszeit, Pausen, Sätze und Übungen ein, speichert Programme und startet eine große Countdown-Anzeige mit Signaltönen. Dazu läuft Musik, die in der Pause leiser wird. Die Farbe des ganzen Bildschirms zeigt die Phase. Auch bekannt als HIIT-Timer, Tabata-Timer oder Zirkeltraining-Uhr.">
+<meta name="claude:search" content="Ein Intervalltimer für das Training. Man stellt Vorlaufzeit, Trainingszeit, Pausen, Sätze und Übungen ein, speichert Programme und startet eine große Countdown-Anzeige mit Signaltönen. Dazu läuft Musik aus einer YouTube-Playlist oder eigenen Dateien. Die Farbe des ganzen Bildschirms zeigt die Phase. Auch bekannt als HIIT-Timer, Tabata-Timer oder Zirkeltraining-Uhr.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
@@ -45,9 +45,13 @@ label.check{display:flex;align-items:center;gap:12px;min-height:48px}
 #go{position:fixed;bottom:16px;left:max(5vw,16px);right:max(5vw,16px);height:68px;background:var(--ink);color:var(--bg);font-size:22px;max-width:720px;margin:auto}
 #run{height:100%;display:flex;flex-direction:column;padding:18px max(4vw,16px);gap:10px;color:#fff;text-align:center;user-select:none;-webkit-user-select:none}
 #run.prep,#run.work{color:#1b0a02}#run.done{background:#1b1511}
-#run h1{font-size:clamp(34px,9vw,64px)}
-#clock{flex:1;display:grid;place-items:center;font-size:min(46vw,52vh);font-variant-numeric:tabular-nums;line-height:.8}
-#clock.long{font-size:min(36vw,48vh)}
+#run h1{font-size:clamp(30px,9cqw,64px)}
+body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
+#ytbox{flex:none;background:#000;width:100%;height:max(200px,min(56.25vw,38vh))}#ytbox iframe{display:block;width:100%;height:100%;border:0}
+@media(orientation:landscape){body.yt{flex-direction:row}#ytbox{width:max(200px,44vw);height:100%}}
+#run{container-type:size}
+#clock{flex:1;display:grid;place-items:center;font-size:min(46cqw,46cqh);font-variant-numeric:tabular-nums;line-height:.8}
+#clock.long{font-size:min(36cqw,42cqh)}
 #what{font-size:clamp(20px,5vw,30px);font-weight:600}
 #run .strip{height:14px;background:#0003}#run .strip i{background:currentColor;opacity:.3}#run .strip i.past{opacity:1}
 .ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
@@ -57,7 +61,7 @@ label.check{display:flex;align-items:center;gap:12px;min-height:48px}
 .row{grid-template-columns:minmax(0,1fr) 60px 92px 60px}.row button{min-height:56px;font-size:28px}.row input{height:56px;font-size:34px}
 #go{position:absolute;top:44px;bottom:auto;left:auto;width:min(40vw,380px);height:112px;margin:0;font-size:28px}
 #next{font-size:24px}.ctl button,#end{min-height:88px;font-size:22px}.ctl #pause{font-size:28px}}
-@media(max-height:480px){#run{padding-block:8px;gap:4px}#run h1{font-size:30px}#what{font-size:18px}#clock,#clock.long{font-size:44vh}.ctl button,#end{min-height:48px;font-size:18px}.ctl #pause{font-size:20px}#next{font-size:16px}}
+@media(max-height:480px){#run{padding-block:8px;gap:4px}#run h1{font-size:30px}#what{font-size:18px}#clock,#clock.long{font-size:min(44cqh,36cqw)}.ctl button,#end{min-height:48px;font-size:18px}.ctl #pause{font-size:20px}#next{font-size:16px}}
 </style></head><body>
 <div id="setup">
 <header><h1>Intervalltimer</h1><div class="num" id="total"></div><p id="sum"></p><div class="strip" id="prev" aria-hidden="true"></div></header>
@@ -71,11 +75,15 @@ label.check{display:flex;align-items:center;gap:12px;min-height:48px}
 <small id="msg" role="status" style="margin-top:8px"></small>
 <h2 style="margin-top:30px">Musik</h2>
 <label for="src">Was soll laufen?</label><select class="field" id="src"></select>
-<label for="inrest" style="display:block;margin-top:12px">In der Pause</label><select class="field" id="inrest"><option value="duck">Musik wird leiser</option><option value="stop">Musik hält an</option><option value="full">Musik läuft gleich laut weiter</option></select>
+<details id="ytadd" style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">YouTube-Playlist hinzufügen</summary>
+<input class="field" id="yturl" inputmode="url" autocomplete="off" placeholder="Link aus YouTube oder YouTube Music" aria-label="Link zur Playlist">
+<div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div>
+<small style="margin-top:8px">Die Playlist muss bei YouTube „Öffentlich“ oder „Nicht gelistet“ sein. Private Listen und „Musik, die ich mag“ lassen sich nicht einbinden.</small></details>
+<label for="inrest" style="display:block;margin-top:12px">In der Pause</label><select class="field" id="inrest"><option value="duck" id="duck">Musik wird leiser</option><option value="stop">Musik hält an</option><option value="full">Musik läuft gleich laut weiter</option></select>
 <label for="vol" style="display:block;margin-top:12px">Lautstärke der Musik</label><input type="range" id="vol" min="5" max="100" step="5">
 <label class="check"><input type="checkbox" id="mix">Zufällige Reihenfolge</label>
 <div class="line"><button id="listen">Probe hören</button><button id="add">Eigene Musik hinzufügen</button><input type="file" id="files" accept="audio/*,.mp3,.m4a" multiple hidden></div>
-<small id="mmsg" role="status" style="margin-top:8px">Eigene Musik bleibt nur auf diesem Gerät.</small><div id="own"></div>
+<small id="mmsg" role="status" style="margin-top:8px"></small><div id="own"></div>
 <h2 style="margin-top:30px">Verhalten</h2>
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
@@ -87,6 +95,7 @@ label.check{display:flex;align-items:center;gap:12px;min-height:48px}
 <button id="song" hidden></button><div id="wakemsg"></div><div class="strip" id="prog" aria-hidden="true"></div>
 <div class="ctl"><button id="back">Zurück</button><button id="pause">Pause</button><button id="skip">Weiter</button></div>
 <button id="end" hidden>Training beenden</button></div>
+<div id="ytbox" hidden><div id="ytp"></div></div>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -165,13 +174,9 @@ const signal=t=>t==='work'?beep(1320,.55):t==='done'?[0,.25,.5].forEach(a=>beep(
 $('test').onclick=()=>{audio();setTimeout(()=>{[0,.4,.8].forEach(a=>beep(880,.13,a));beep(1320,.55,1.2)},80)};
 
 // Musik. Lautstärke läuft über Web Audio, weil iPhones audio.volume ignorieren.
-// Stücke werden als Blob geladen, damit sie auch offline aus dem Cache spielen.
 const DUCK=.25; // Anteil der Lautstärke in der Pause
-const T={rock:['Quick Metal Riff 1','Hit n Smash','Uberpunch','Rush','Bar Brawl','Burning Trapezoid of Fire','Take the Ride'],
-party:['Bavarian Seascape','Drunken Party','Dancing at the Inn','Village Tarantella','Baltic Levity','Pina Colada','Celebration'],
-klassik:['Brandenburg Concerto III','The Celebrated Minuet','The Entertainer','Maple Leaf Rag','Dance of the Tuba Plum Fairy','Lovely Piano Song','Isolation Waltz']};
 const el=new Audio();let gain,own=[],list=[],pos=0,url,want=false,job=0,stopT,trial=false,fails=0,loaded=false;
-const tracks=()=>opt.src==='own'?own.map(o=>({name:o.name,get:async()=>o.blob})):(T[opt.src]||[]).map((name,i)=>({name,get:async()=>{const r=await fetch(`musik/${opt.src}-${i+1}.mp3`);if(!r.ok)throw 0;return r.blob()}}));
+const tracks=()=>opt.src==='own'?own.map(o=>({name:o.name,get:async()=>o.blob})):[];
 function wire(){audio();if(gain||!ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination)}
 function queue(){list=tracks();pos=0;loaded=false;fails=0;if(opt.mix)for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}}
@@ -181,10 +186,45 @@ async function cue(){const my=++job,t=list[pos];if(!t)return;loaded=false;
 function next(){if(!list.length)return;pos=(pos+1)%list.length;cue()}
 el.onended=next;el.onerror=()=>{if(loaded&&++fails<list.length)next()};
 function songName(){const on=!!run&&!!run.plan[run.i]&&!!list[pos];$('song').hidden=!on;if(on)$('song').textContent='Musik: '+list[pos].name+'. Nächstes Stück'}
+// YouTube läuft im sichtbaren Originalplayer. iPhones lassen die Lautstärke nicht steuern, dort hält die Musik in der Pause an.
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let yts=load('yts',[]),yp=null,ypReady=false,ypSrc='',ypBad=0,ypTimer;
+const isYt=()=>opt.src.startsWith('yt:');
+function parseYt(t){let u;try{u=new URL(/^https?:/.test(t)?t:'https://'+t)}catch{return}
+  const h=u.hostname.replace(/^(www|m|music)\./,''),ok=/^[\w-]{2,80}$/;if(h!=='youtube.com'&&h!=='youtu.be')return;
+  const l=u.searchParams.get('list'),v=h==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v');
+  if(l&&ok.test(l))return{kind:'list',id:l};if(v&&ok.test(v))return{kind:'video',id:v}}
+function ytApi(){return window.YT?.Player?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');window.onYouTubeIframeAPIReady=ok;s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{s.remove();no()};document.head.append(s)})}
+function ytHint(t){if(run?.wait)$('what').textContent=t}
+function ytCue(){const y=yts.find(x=>'yt:'+x.id===opt.src);if(!y)return;ypSrc=opt.src;ypBad=0;
+  if(y.kind==='list')yp.cuePlaylist({listType:'playlist',list:y.id});else yp.cueVideoById(y.id)}
+function ytState(e){const S=e.data;
+  if(S===5){if(ypSrc!==opt.src||!run)return;const l=yp.getPlaylist?.();if(l?.length){yp.setLoop(true);yp.setShuffle(opt.mix);if(run.wait)yp.playVideoAt(0)}else if(run.wait)yp.playVideo()}
+  if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo()}
+  if(S===0&&run&&!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}}
+function ytError(e){const n=yp.getPlaylist?.()?.length||1;
+  if([100,101,150].includes(e.data)&&++ypBad<Math.min(n,8))return yp.nextVideo();
+  ytHint('YouTube kann diese Playlist nicht abspielen. Prüfe, ob sie öffentlich oder nicht gelistet ist.')}
+function ytStart(){$('ytbox').hidden=false;document.body.classList.add('yt');clearTimeout(ypTimer);
+  ypTimer=setTimeout(()=>ytHint('Tippe im Video auf Abspielen. Danach startet das Training.'),5000);
+  if(ypReady){if(ypSrc!==opt.src)ytCue();else{yp.setShuffle(opt.mix);yp.playVideo()}return}
+  if(yp)return;
+  ytApi().then(()=>{if(yp)return;yp=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ypReady=true;if(run?.wait)ytCue()},onStateChange:ytState,onError:ytError}})})
+    .catch(()=>{clearTimeout(ypTimer);ytHint('YouTube ist nicht erreichbar. Prüfe die Internetverbindung.')})}
+function ytLevel(){const x=run?.plan[run.i];if(!x||run.left!=null||run.nomusic||x.t==='prep')return 0;return x.t==='work'||opt.inrest==='full'?1:opt.inrest==='duck'&&!IOS?DUCK:0}
+const wantYt=()=>ytLevel()>0;
+function ytSync(){if(!ypReady||run?.wait)return;const v=ytLevel();if(v){yp.setVolume(Math.round(v*opt.vol));yp.playVideo()}else yp.pauseVideo()}
+function begin(){run.wait=false;run.end=Date.now()+run.left;run.left=null;audio();signal(run.plan[0].t);wake(true);show()}
+$('ytsave').onclick=()=>{const y=parseYt($('yturl').value.trim()),m=t=>$('mmsg').textContent=t;
+  if(!y)return m('Das ist kein YouTube-Link. Öffne die Playlist bei YouTube, tippe auf Teilen und kopiere den Link.');
+  if(/^(LM|LL|WL)$/.test(y.id))return m('Diese Liste ist immer privat. Lege bei YouTube eine eigene Playlist an und stelle sie auf „Nicht gelistet“.');
+  y.name=$('ytname').value.trim()||'Playlist '+(yts.length+1);const i=yts.findIndex(o=>o.id===y.id);if(i<0)yts.push(y);else yts[i]=y;
+  store('yts',yts);opt.src='yt:'+y.id;store('opt',opt);$('yturl').value=$('ytname').value='';$('ytadd').open=false;drawMusic();m(`„${y.name}“ ist ausgewählt und startet mit dem Training.`)};
+
 // level 0 = ausblenden und anhalten
 function level(v,sec=.6){if(!gain)return;clearTimeout(stopT);const g=gain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v*opt.vol/100*.8,t+sec);
   want=v>0;if(want){if(loaded&&el.paused)el.play().catch(()=>{})}else stopT=setTimeout(()=>el.pause(),sec*1000+50)}
-function musicSync(){if(!list.length)return;const x=run?.plan[run.i];
+function musicSync(){if(isYt())return ytSync(),$('song').hidden=!run?.plan[run.i]||run.wait||run.nomusic,$('song').textContent='Nächstes Stück';if(!list.length)return;const x=run?.plan[run.i];
   if(!x||run.left!=null||x.t==='prep')level(0,x?.5:1.5);else if(x.t==='work')level(1);else level(opt.inrest==='duck'?DUCK:opt.inrest==='full'?1:0);songName()}
 // Muss direkt im Tippen laufen, sonst erlaubt das iPhone später keine Wiedergabe
 function musicStart(){endTrial();queue();if(!list.length)return;wire();want=false;
@@ -192,8 +232,8 @@ function musicStart(){endTrial();queue();if(!list.length)return;wire();want=fals
 const SILENT=(()=>{const n=800,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
 function endTrial(){if(!trial)return;trial=false;job++;level(0,.2);$('listen').textContent='Probe hören'}
 $('listen').onclick=()=>{if(trial)return endTrial();musicStart();if(!list.length){$('mmsg').textContent='Wähle zuerst aus, was laufen soll.';return}trial=true;level(1);$('listen').textContent='Anhalten'};
-$('song').onclick=()=>next();
-$('src').onchange=e=>{endTrial();opt.src=e.target.value;store('opt',opt)};
+$('song').onclick=()=>isYt()?yp?.nextVideo?.():next();
+$('src').onchange=e=>{endTrial();opt.src=e.target.value;store('opt',opt);drawMusic()};
 $('inrest').onchange=e=>{opt.inrest=e.target.value;store('opt',opt)};
 $('mix').onchange=e=>{opt.mix=e.target.checked;store('opt',opt)};
 $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.1)};
@@ -201,11 +241,14 @@ $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.
 const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('itimer',1);o.onupgradeneeded=()=>o.result.createObjectStore('songs',{keyPath:'id'});o.onerror=()=>no(o.error);
   o.onsuccess=()=>{const t=o.result.transaction('songs',mode),q=f(t.objectStore('songs'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onabort=t.onerror=()=>{o.result.close();no(t.error)}}});
 function drawMusic(){
-  const n=own.length;if(opt.src==='own'&&!n&&ready)opt.src='';
-  $('src').innerHTML=`<option value="">Keine Musik</option>${n?`<option value="own">Eigene Musik (${n})</option>`:''}<option value="rock">Rock</option><option value="party">Party und Stimmung</option><option value="klassik">Klassik und Piano</option>`;
+  const n=own.length;if(opt.src&&!isYt()&&opt.src!=='own'||opt.src==='own'&&!n&&ready||isYt()&&!yts.some(y=>'yt:'+y.id===opt.src))opt.src='';
+  const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
+  $('src').replaceChildren(O('','Keine Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n?[O('own',`Eigene Musik (${n})`)]:[]));
+  $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS&&isYt()?'Musik wird leiser (bei YouTube auf dem iPhone und iPad: hält an)':'Musik wird leiser';if(!yts.length)$('ytadd').open=true;
   $('src').value=opt.src;$('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix').checked=opt.mix;
-  $('own').replaceChildren(...own.map(o=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=o.name;x.textContent='Entfernen';x.setAttribute('aria-label',o.name+' entfernen');
-    x.onclick=async()=>{endTrial();try{await db('readwrite',s=>s.delete(o.id));own=own.filter(y=>y!==o);drawMusic();store('opt',opt)}catch{$('mmsg').textContent='Das Entfernen hat nicht geklappt.'}};d.append(t,x);return d}))}
+  const item=(name,del)=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=name;x.textContent='Entfernen';x.setAttribute('aria-label',name+' entfernen');x.onclick=del;d.append(t,x);return d};
+  $('own').replaceChildren(...yts.map(y=>item('YouTube: '+y.name,()=>{yts=yts.filter(z=>z!==y);store('yts',yts);drawMusic();store('opt',opt)})),
+    ...own.map(o=>item(o.name,async()=>{endTrial();try{await db('readwrite',s=>s.delete(o.id));own=own.filter(y=>y!==o);drawMusic();store('opt',opt)}catch{$('mmsg').textContent='Das Entfernen hat nicht geklappt.'}})))}
 let ready=false;
 $('add').onclick=()=>$('files').click();
 $('files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let ok=0,bad=[];$('mmsg').textContent='Musik wird gespeichert …';
@@ -234,7 +277,8 @@ function show(){
   $('next').textContent=!x?`${c.sets*c.ex} Sätze, ${fmt(c.sets*c.ex*c.work)} Trainingszeit geplant`:x.t!=='work'?'':p[run.i+1]?`Danach ${fmt(p[run.i+1].s)} ${p[run.i+1].t==='work'?'Training':'Pause'}`:'Letzter Satz';
   [...$('prog').children].forEach((e,j)=>e.className=j<=run.i?'past':'');
   document.querySelector('.ctl').hidden=!x;$('end').hidden=!!x&&run.left==null;$('end').textContent=x?'Training beenden':'Zurück zu den Einstellungen';
-  $('pause').textContent=run.left!=null?'Fortsetzen':'Pause';face();musicSync()}
+  $('pause').textContent=run.left!=null?'Fortsetzen':'Pause';face();musicSync();
+  $('back').style.visibility=$('skip').style.visibility=run.wait?'hidden':'';if(run.wait){$('phase').textContent='Musik startet';$('what').textContent='Das Training beginnt, sobald die Musik läuft.';$('pause').textContent='Ohne Musik starten';$('next').textContent=''}}
 function face(){const x=run.plan[run.i],s=x?Math.max(0,Math.ceil((run.left??run.end-Date.now())/1000)):0,c=$('clock');
   c.textContent=x?(s>=60?fmt(s):s):'✓';c.className='num'+(s>=60?' long':'');return s}
 function loop(){
@@ -243,30 +287,30 @@ function loop(){
   while(i<run.plan.length&&end<=now){i++;if(run.plan[i])end+=run.plan[i].s*1000}
   if(i!==run.i){phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
   const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);last=s}}
+function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.classList.remove('yt')}
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();scrollTo(0,0)}
 function jump(i){if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
 function finish(){run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
-function toggle(){audio();if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());wake(false)}show()}
-$('go').onclick=()=>{document.activeElement?.blur();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;open();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
+function toggle(){audio();if(run.wait){run.nomusic=true;closeYt();return begin()}if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());wake(false)}show()}
+$('go').onclick=()=>{document.activeElement?.blur();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
 $('pause').onclick=toggle;$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
 $('back').onclick=()=>{const gone=run.plan[run.i].s*1000-(run.left??run.end-Date.now());jump(gone<2000?Math.max(0,run.i-1):run.i)};
-$('end').onclick=()=>{run=null;job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw()};
-addEventListener('keydown',e=>{if(!run||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
+$('end').onclick=()=>{run=null;if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw()};
+addEventListener('keydown',e=>{if(!run||run.wait||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&run.left==null&&run.plan[run.i]){audio();loop();musicSync();wake(true)}});
 
 // Installation und Offline-Betrieb (nicht in eingebetteten Vorschauen)
 if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(!app){$('inst').hidden=false;$('how').textContent=ios?'Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“.':'Öffne das Menü des Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.';
+  if(!app){$('inst').hidden=false;$('how').textContent=IOS?'Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“.':'Öffne das Menü des Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.';
     let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false;$('how').hidden=true});
     $('install').onclick=()=>{ask?.prompt();ask=null;$('install').hidden=true};
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg=d.cfg;draw();drawProgs();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+function boot(d){if(d?.cfg)cfg=d.cfg;draw();drawProgs();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
