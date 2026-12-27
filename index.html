@@ -255,32 +255,38 @@ function songName(){const on=!!run&&!!run.plan[run.i]&&!!list[pos];$('song').hid
 // YouTube läuft im sichtbaren Originalplayer. iPhones lassen die Lautstärke nicht steuern, dort läuft die Musik in der Pause gleich laut weiter.
 // Drückt man selbst auf Pause, läuft die Musik weiter (Wunsch), der Bildschirm bleibt dann ebenfalls an.
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let yts=load('yts',[]),yp=null,ypReady=false,ypSrc='',ypBad=0,ypTimer;
+let yts=load('yts',[]),yp=null,ypReady=false,ypSrc='',ypCue='',ypBad=0,ypTimer,ypApi;
 const isYt=()=>opt.src.startsWith('yt:');
 function parseYt(t){let u;try{u=new URL(/^https?:/.test(t)?t:'https://'+t)}catch{return}
   const h=u.hostname.replace(/^(www|m|music)\./,''),ok=/^[\w-]{2,80}$/;if(h!=='youtube.com'&&h!=='youtu.be')return;
   const l=u.searchParams.get('list'),v=h==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v');
   if(l&&ok.test(l))return{kind:'list',id:l};if(v&&ok.test(v))return{kind:'video',id:v}}
-function ytApi(){return window.YT?.Player?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');window.onYouTubeIframeAPIReady=ok;s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{s.remove();no()};document.head.append(s)})}
+function ytApi(){return window.YT?.Player?Promise.resolve():ypApi??=new Promise((ok,no)=>{const s=document.createElement('script');window.onYouTubeIframeAPIReady=ok;s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{s.remove();ypApi=null;no()};document.head.append(s)})}
 // Musik geht nicht: Training trotzdem starten und den Grund klein anzeigen
 function ytFail(t){if(!run||run.nomusic)return;run.nomusic=true;closeYt();if(run.wait)begin();else show();$('wakemsg').textContent=t}
 function ytHint(t){if(run?.wait)$('what').textContent=t}
-function ytCue(){const y=yts.find(x=>'yt:'+x.id===opt.src);if(!y)return;ypSrc=opt.src;ypBad=0;
+function ytCue(){const y=yts.find(x=>'yt:'+x.id===opt.src);if(!y)return;ypSrc=opt.src;ypCue='läuft';ypBad=0;
   if(y.kind==='list')yp.cuePlaylist({listType:'playlist',list:y.id});else yp.cueVideoById(y.id)}
+function ytPlay(){const l=yp.getPlaylist?.(),fresh=ypCue==='bereit';ypCue='';
+  if(!fresh)yp.playVideo();
+  else if(l?.length){yp.setLoop(true);const k=l.indexOf(lastSong[opt.src]);yp.playVideoAt(k>=0?k:opt.mix?Math.floor(Math.random()*l.length):0)}
+  else yp.playVideo()}
 function ytState(e){const S=e.data;
-  if(S===5){if(ypSrc!==opt.src||!run)return;const l=yp.getPlaylist?.();if(l?.length){yp.setLoop(true);if(!run.nomusic){const k=l.indexOf(lastSong[opt.src]);yp.playVideoAt(k>=0?k:opt.mix?Math.floor(Math.random()*l.length):0)}}else if(!run.nomusic)yp.playVideo()}
+  if(S===5){ypCue='bereit';if(ypSrc===opt.src&&run&&!run.nomusic)ytPlay()}
   if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();remember(yp.getPlaylist?.()?.[yp.getPlaylistIndex()]);if(!run.mixed){run.mixed=true;yp.setShuffle(opt.mix)}if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo()}
   if(S===0&&run&&!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}}
-function ytError(e){const n=yp.getPlaylist?.()?.length||1;
+function ytError(e){if(!run){ypSrc='';return}const n=yp.getPlaylist?.()?.length||1;
   if([100,101,150].includes(e.data)&&++ypBad<Math.min(n,8))return yp.nextVideo();
   ytFail('Ohne Musik: YouTube kann diese Playlist nicht abspielen. Prüfe, ob sie öffentlich oder nicht gelistet ist.')}
 function ytStart(){$('ytbox').hidden=false;document.body.classList.add('yt');clearTimeout(ypTimer);
-  ypTimer=setTimeout(()=>ytHint('Tippe im Video auf Abspielen. Danach startet das Training.'),5000);
-  if(ypReady){if(ypSrc!==opt.src)ytCue();else{yp.seekTo(0,true);yp.playVideo()}return}
-  if(yp)return;
-  ytApi().then(()=>{if(yp)return;yp=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ypReady=true;if(run&&!run.nomusic&&isYt())ytCue()},onStateChange:ytState,onError:ytError}})})
-    .catch(()=>{clearTimeout(ypTimer);ytFail('Ohne Musik: YouTube ist nicht erreichbar.')})}
-function ytLevel(){const x=run?.plan[run.i];if(!x||run.nomusic||x.t==='prep')return 0;return x.t==='work'||opt.inrest==='full'?1:opt.inrest==='duck'?(IOS?1:DUCK):0}
+  ypTimer=setTimeout(()=>ytHint('Tippe im Video auf Abspielen. Danach startet das Training.'),3000);
+  if(ypReady){if(ypSrc!==opt.src)ytCue();else if(ypCue==='bereit')ytPlay();else if(!ypCue){yp.seekTo(0,true);yp.playVideo()}return}
+  ytLoad().catch(()=>{clearTimeout(ypTimer);ytFail('Ohne Musik: YouTube ist nicht erreichbar.')})}
+// Schon beim Öffnen vorbereiten: iPhones erlauben die Wiedergabe nur direkt beim Tippen auf Starten, dann muss der Player fertig sein
+function ytPrepare(){if(run||!isYt())return;if(ypReady){if(ypSrc!==opt.src)ytCue()}else ytLoad().catch(()=>{})}
+function ytLoad(){if(yp)return Promise.resolve();
+  return ytApi().then(()=>{if(yp)return;yp=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ypReady=true;if(isYt()&&!run?.nomusic)ytCue()},onStateChange:ytState,onError:ytError}})})}
+function ytLevel(){const x=run?.plan[run.i];if(!x||run.nomusic)return 0;return x.t!=='rest'||opt.inrest==='full'?1:opt.inrest==='duck'?(IOS?1:DUCK):0}
 const wantYt=()=>ytLevel()>0;
 function ytSync(){if(!ypReady||run?.wait)return;const v=ytLevel();if(v){yp.setVolume(Math.round(v*opt.vol));yp.playVideo()}else yp.pauseVideo()}
 function begin(){run.wait=false;run.end=Date.now()+run.left;run.left=null;audio();signal(run.plan[0].t);wake(true);show()}
@@ -303,7 +309,7 @@ $('ytsave').onclick=()=>{const y=parseYt($('yturl').value.trim()),m=t=>$('mmsg')
 function level(v,sec=.6){if(!gain)return;clearTimeout(stopT);const g=gain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v*opt.vol/100*.8,t+sec);
   want=v>0;if(want){if(loaded&&el.paused)el.play().catch(()=>{})}else stopT=setTimeout(()=>el.pause(),sec*1000+50)}
 function musicSync(){if(isYt())return ytSync(),$('song').hidden=!run?.plan[run.i]||run.wait||run.nomusic,$('song').textContent='Nächstes Stück';if(!list.length)return;const x=run?.plan[run.i];
-  if(!x||x.t==='prep')level(0,x?.5:1.5);else if(x.t==='work')level(1);else level(opt.inrest==='duck'?DUCK:opt.inrest==='full'?1:0);songName()}
+  if(!x)level(0,1.5);else if(x.t!=='rest')level(1);else level(opt.inrest==='duck'?DUCK:opt.inrest==='full'?1:0);songName()}
 // Muss direkt im Tippen laufen, sonst erlaubt das iPhone später keine Wiedergabe
 function musicStart(){endTrial();queue();if(!list.length)return;wire();want=false;
   el.src=SILENT;el.play().then(()=>{if(!want)el.pause()}).catch(()=>{}).finally(cue)}
@@ -318,7 +324,7 @@ $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.
 // Eigene Dateien liegen in IndexedDB auf dem Gerät
 const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('itimer',1);o.onupgradeneeded=()=>o.result.createObjectStore('songs',{keyPath:'id'});o.onerror=()=>no(o.error);
   o.onsuccess=()=>{const t=o.result.transaction('songs',mode),q=f(t.objectStore('songs'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onabort=t.onerror=()=>{o.result.close();no(t.error)}}});
-function drawMusic(){
+function drawMusic(){ytPrepare();
   const n=own.length;if(opt.src&&!isYt()&&opt.src!=='own'||opt.src==='own'&&!n&&ready||isYt()&&!yts.some(y=>'yt:'+y.id===opt.src))opt.src='';
   const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
   $('src').replaceChildren(O('','Keine Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n?[O('own',`Eigene Musik (${n})`)]:[]));
@@ -371,7 +377,7 @@ function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.cl
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();scrollTo(0,0)}
 function jump(i){if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
 function finish(){run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
-function toggle(){audio();if(run.wait)return begin();if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());if(!opt.src||run.nomusic)wake(false)}show()}
+function toggle(){audio();if(run.wait){if(ypReady&&ypCue!=='läuft'&&ypSrc===opt.src)ytPlay();return begin()}if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());if(!opt.src||run.nomusic)wake(false)}show()}
 $('go').onclick=()=>{document.activeElement?.blur();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
 $('pause').onclick=toggle;$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
