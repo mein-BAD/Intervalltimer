@@ -38,6 +38,7 @@ small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
 .line{display:flex;gap:8px;margin-top:12px}.line>:first-child{flex:1}
 .field{width:100%;height:48px;border:2px solid var(--soft);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 #offer{background:var(--prep);color:#1b0a02;padding:16px max(5vw,16px)}#offer p{margin:0}#offer button{background:#1b0a02;color:#fff;flex:1}
+.ico{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mixbox .line{margin-top:6px}#srcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#srcs button{min-height:56px;padding-block:8px;overflow-wrap:anywhere}#mixbox button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px}
 svg.star{width:24px;height:24px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}.fav svg.star{fill:var(--prep);stroke:light-dark(#a87800,#ffc91f)}
 #progs .line{margin-top:8px}#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line>:last-child{flex:1;text-align:left;padding:8px 16px;overflow-wrap:anywhere}
 button[aria-pressed=true]:not([aria-label]){background:var(--work);color:#1b0a02}button[aria-pressed=true]:not([aria-label]) small{color:inherit}
@@ -112,8 +113,10 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <div data-s="order"><select class="field" id="order" aria-label="Reihenfolge der Übungen"><option value="sets">Alle Sätze einer Übung, dann die nächste</option><option value="circuit">Zirkel: alle Übungen, dann die nächste Runde</option></select></div>
 <div data-s="name"><input class="field" id="rname" maxlength="40" autocomplete="off" aria-label="Name des Programms"></div>
 <div data-s="music">
-<label for="pmusic">Was soll laufen?</label><select class="field" id="pmusic"></select>
-<label for="mix">Reihenfolge der Lieder</label><select class="field" id="mix"><option value="1">Zufällig</option><option value="">Normal, wie in der Playlist</option></select>
+<p id="srcl">Was soll laufen?</p><div id="srcs" role="group" aria-labelledby="srcl"></div>
+<div id="mixbox" role="group" aria-labelledby="mixl"><p id="mixl">Reihenfolge der Lieder</p><div class="line two">
+<button id="mix0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17M16.5 3.5L20 7l-3.5 3.5M3 17h17M16.5 13.5L20 17l-3.5 3.5"/></svg>Normal</button>
+<button id="mix1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c5 0 6-10 11-10H21M17.5 3.5L21 7l-3.5 3.5M17.5 13.5L21 17l-3.5 3.5"/></svg>Zufällig</button></div></div>
 <details id="ytadd"><summary id="yttitle">YouTube-Playlist hinzufügen</summary>
 <input class="field" id="yturl" inputmode="url" autocomplete="off" placeholder="Link aus YouTube oder YouTube Music" aria-label="Link zur Playlist">
 <div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div><button id="ytcancel" hidden style="margin-top:8px">Abbrechen</button>
@@ -194,7 +197,7 @@ const hasSrc=v=>v===''||v==='own'&&own.length>0||yts.some(y=>'yt:'+y.id===v);
 const pickSrc=(...v)=>v.find(x=>x!==undefined&&(hasSrc(x)||x==='own'&&!ready))??'';
 function useMusic(){const v=pickSrc(sel.mu);if(v!==opt.src)endTrial();opt.src=v;opt.mix=sel.mix??true;store('opt',opt)}
 function chooseMusic(v){sel.mu=v;useMusic()}
-const srcName=v=>v===''?'Ohne Musik':v==='own'?'Eigene Musik':'YouTube: '+(yts.find(y=>'yt:'+y.id===v)?.name??'');
+const srcName=v=>v===''?'Ohne Musik':v==='own'?'Eigene Musik':yts.find(y=>'yt:'+y.id===v)?.name??'';
 // Auswahl: view = gespeichertes Programm, new = neues Programm, free = freies Training ohne Speichern
 // sel.n: Name des Programms, sel.mu: Musik, sel.mix: Lieder zufällig, sel.d: eingetippter Name
 let sel=load('sel',null),open_='';
@@ -246,7 +249,6 @@ $('del').onclick=()=>{const x=$('del'),n=sel.n,off=()=>{delete x.dataset.sure;x.
   if(x.dataset.sure!==n){x.dataset.sure=n;x.textContent='Wirklich löschen?';setTimeout(off,3000);return}
   off();progs=progs.filter(p=>p.name!==n);store('progs',progs);sel={m:'new'};home();$('pmsg').textContent=`„${n}“ gelöscht.`;scrollTo(0,0)};
 $('pname').oninput=e=>{sel.d=e.target.value;store('sel',sel)};
-$('pmusic').onchange=e=>{chooseMusic(e.target.value);$('mmsg').textContent='';drawMusic()};
 function save(){const name=sel.d.trim(),no=t=>{$('msg').textContent=t;$('panel').scrollIntoView();$('pname').focus({preventScroll:true})};
   if(!name)return no('Gib dem Programm zuerst einen Namen.');if(progs.some(p=>p.name===name))return no(`„${name}“ gibt es schon. Wähle einen anderen Namen.`);
   const e={name,cfg:structuredClone(cfg),music:sel.mu,mix:sel.mix};progs.unshift(e);
@@ -302,7 +304,7 @@ function songName(){const on=!!run&&!!run.plan[run.i]&&!!list[pos];$('song').hid
 // YouTube läuft im sichtbaren Originalplayer. iPhones lassen die Lautstärke nicht steuern, dort läuft die Musik in der Pause gleich laut weiter.
 // Drückt man selbst auf Pause, läuft die Musik weiter (Wunsch), der Bildschirm bleibt dann ebenfalls an.
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let yts=load('yts',[]),yp=null,ypReady=false,ypSrc='',ypCue='',ypBad=0,ypTimer,ypApi;
+let yts=load('yts',[]),yp=null,ypReady=false,ypSrc='',ypCue='',ypBad=0,ypTimer,ypEnd,ypApi;
 const isYt=()=>opt.src.startsWith('yt:');
 function parseYt(t){let u;try{u=new URL(/^https?:/.test(t)?t:'https://'+t)}catch{return}
   const h=u.hostname.replace(/^(www|m|music)\./,''),ok=/^[\w-]{2,80}$/;if(h!=='youtube.com'&&h!=='youtu.be')return;
@@ -321,7 +323,8 @@ function ytPlay(){const l=yp.getPlaylist?.(),fresh=ypCue==='bereit';ypCue='';
 function ytState(e){const S=e.data;
   if(S===5){ypCue='bereit';if(ypSrc===opt.src&&run&&!run.nomusic)ytPlay()}
   if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();remember(yp.getPlaylist?.()?.[yp.getPlaylistIndex()]);if(!run.mixed){run.mixed=true;yp.setShuffle(opt.mix)}if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo()}
-  if(S===0&&run&&!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}}
+  // Am Ende von vorne: einzelne Videos sofort, Playlists übernimmt setLoop. Bleibt der Player trotzdem stehen, hilft der Zeitgeber nach.
+  clearTimeout(ypEnd);if(S===0&&run){if(!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}else ypEnd=setTimeout(()=>{if(run&&!run.nomusic&&wantYt()&&yp.getPlayerState()===0)yp.playVideoAt(0)},2000)}}
 function ytError(e){if(!run){ypSrc='';return}const n=yp.getPlaylist?.()?.length||1;
   if([100,101,150].includes(e.data)&&++ypBad<Math.min(n,8))return yp.nextVideo();
   ytFail('Ohne Musik: YouTube kann diese Playlist nicht abspielen. Prüfe, ob sie öffentlich oder nicht gelistet ist.')}
@@ -365,17 +368,17 @@ function endTrial(){if(!trial)return;trial=false;job++;level(0,.2);$('listen').t
 $('listen').onclick=()=>{if(trial)return endTrial();musicStart();if(!list.length){$('mmsg').textContent='Wähle zuerst aus, was laufen soll.';return}trial=true;level(1);$('listen').textContent='Anhalten'};
 $('song').onclick=()=>isYt()?yp?.nextVideo?.():next();
 $('inrest').onchange=e=>{opt.inrest=e.target.value;store('opt',opt)};
-$('mix').onchange=e=>{sel.mix=!!e.target.value;drawMusic()};
+for(const v of[0,1])$('mix'+v).onclick=()=>{sel.mix=!!v;drawMusic()};
 $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.1)};
 // Eigene Dateien liegen in IndexedDB auf dem Gerät
 const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('itimer',1);o.onupgradeneeded=()=>o.result.createObjectStore('songs',{keyPath:'id'});o.onerror=()=>no(o.error);
   o.onsuccess=()=>{const t=o.result.transaction('songs',mode),q=f(t.objectStore('songs'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onabort=t.onerror=()=>{o.result.close();no(t.error)}}});
 function drawMusic(){
   const n=own.length;useMusic();ytPrepare();
-  const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
-  $('pmusic').replaceChildren(O('','Ohne Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n?[O('own',`Eigene Musik (${n})`)]:[]));$('pmusic').value=opt.src;
+  $('srcs').replaceChildren(...['',...yts.map(y=>'yt:'+y.id),...(n?['own']:[])].map(v=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=srcName(v);b.setAttribute('aria-pressed',v===opt.src);
+    b.onclick=()=>{chooseMusic(v);$('mmsg').textContent='';drawMusic();$('srcs').querySelector('[aria-pressed=true]')?.focus()};return b}));
   $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS&&isYt()?'Musik wird leiser (YouTube auf iPhone und iPad: gleich laut)':'Musik wird leiser';
-  $('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix').value=opt.mix?'1':'';$('mix').disabled=!opt.src;
+  $('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix0').setAttribute('aria-pressed',!opt.mix);$('mix1').setAttribute('aria-pressed',opt.mix);$('mixbox').hidden=!opt.src;
   drawProgs();drawPanel();
   const item=(name,del)=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=name;x.textContent='Entfernen';x.setAttribute('aria-label',name+' entfernen');x.onclick=del;d.append(t,x);return d};
   $('own').replaceChildren(...yts.map(y=>{const d=item('YouTube: '+y.name,()=>{if(editing===y)ytForm(null);yts=yts.filter(z=>z!==y);store('yts',yts);for(const q of progs)if(q.music==='yt:'+y.id)delete q.music;if(sel.mu==='yt:'+y.id)sel.mu='';if(opt.base==='yt:'+y.id)opt.base='';store('progs',progs);drawMusic();store('opt',opt)}),b=document.createElement('button'),a=document.createElement('a');d.className='line yt';
