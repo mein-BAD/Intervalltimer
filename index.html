@@ -48,6 +48,7 @@ button[aria-pressed=true]:not([aria-label]){background:var(--work);color:#1b0a02
 #del,#cancel{width:100%}
 #sheet{width:min(100%,620px);max-width:none;max-height:90vh;max-height:90dvh;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}#sheet::backdrop{background:#0009}
 #sheet h2{outline:0;font-size:30px}#sheet h3{margin:22px 0 0;font-size:17px;border-top:1px solid var(--soft);padding-top:16px}#sheet label:not(.check):not(.row label){display:block;margin-top:12px}#sheet p{margin:12px 0 0}#sheet .row{border:0}#sheet summary{min-height:44px;cursor:pointer;padding-top:10px}#sheet details{margin-top:8px}
+#srcnote:not(:empty),#mmsg:not(:empty){margin-top:8px}#add{width:100%;margin-top:8px}
 #dmsg:not(:empty){font-size:16px;color:inherit;margin-top:12px}
 #sbar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 max(16px,env(safe-area-inset-bottom));margin-top:8px}#sbar button{min-height:60px;font-size:20px}#ok{background:var(--ink);color:var(--bg)}
 @media(min-width:700px){#sheet{margin:auto;border-radius:18px}}
@@ -91,6 +92,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <button id="del">Programm löschen</button><button id="cancel">Abbrechen</button></section>
 <section id="more"><h2>Allgemein</h2>
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
+<label class="check"><input type="checkbox" id="bg"><span>Bei geschlossener App weiterlaufen<small>Mit eigener Musik oder ohne Musik. Musik aus anderen Apps hält dann an.</small></span></label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
 <button id="test">Ton testen</button>
 <details style="margin-top:22px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
@@ -113,7 +115,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <div data-s="order"><select class="field" id="order" aria-label="Reihenfolge der Übungen"><option value="sets">Alle Sätze einer Übung, dann die nächste</option><option value="circuit">Zirkel: alle Übungen, dann die nächste Runde</option></select></div>
 <div data-s="name"><input class="field" id="rname" maxlength="40" autocomplete="off" aria-label="Name des Programms"></div>
 <div data-s="music">
-<p id="srcl">Was soll laufen?</p><div id="srcs" role="group" aria-labelledby="srcl"></div>
+<p id="srcl">Was soll laufen?</p><div id="srcs" role="group" aria-labelledby="srcl"></div><small id="srcnote"></small>
 <div id="mixbox" role="group" aria-labelledby="mixl"><p id="mixl">Reihenfolge der Lieder</p><div class="line two">
 <button id="mix0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17M16.5 3.5L20 7l-3.5 3.5M3 17h17M16.5 13.5L20 17l-3.5 3.5"/></svg>Normal</button>
 <button id="mix1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c5 0 6-10 11-10H21M17.5 3.5L21 7l-3.5 3.5M17.5 13.5L21 17l-3.5 3.5"/></svg>Zufällig</button></div></div>
@@ -121,12 +123,13 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <input class="field" id="yturl" inputmode="url" autocomplete="off" placeholder="Link aus YouTube oder YouTube Music" aria-label="Link zur Playlist">
 <div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div><button id="ytcancel" hidden style="margin-top:8px">Abbrechen</button>
 <small style="margin-top:8px">Die Playlist muss bei YouTube „Öffentlich“ oder „Nicht gelistet“ sein. Private Listen und „Musik, die ich mag“ lassen sich nicht einbinden.</small></details>
+<button id="add">Eigene Musikdateien hinzufügen</button><input type="file" id="files" accept="audio/*,.mp3,.m4a" multiple hidden>
 <small id="mmsg" role="status"></small>
 <details id="lists"><summary>Meine Playlists und Dateien verwalten</summary><div id="own"></div>
-<div class="line"><button id="listen">Probe hören</button><button id="add">Eigene Musik hinzufügen</button><input type="file" id="files" accept="audio/*,.mp3,.m4a" multiple hidden></div></details>
+<div class="line"><button id="listen">Probe hören</button></div></details>
 <h3>Für alle Trainings</h3>
 <label for="inrest">In der Pause</label><select class="field" id="inrest"><option value="duck" id="duck">Musik wird leiser</option><option value="stop">Musik hält an</option><option value="full">Musik läuft gleich laut weiter</option></select>
-<label for="vol">Lautstärke der Musik</label><input type="range" id="vol" min="5" max="100" step="5"></div>
+<div id="volbox"><label for="vol">Lautstärke der Musik</label><input type="range" id="vol" min="5" max="100" step="5"></div></div>
 <small id="dmsg" role="status"></small>
 <div class="line two" id="sbar"><button id="no">Abbrechen</button><button id="ok"></button></div></dialog>
 <div id="ytbox" hidden><div id="ytp"></div></div>
@@ -143,7 +146,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('itimer.'+k))??d}c
 const store=(k,v)=>{try{localStorage.setItem('itimer.'+k,JSON.stringify(v));return true}catch{return false}};
 // Ältere Fassung hatte immer zwei Pausen, im Zirkel mit vertauschter Bedeutung
 const upgrade=(c,keep)=>{if(!('extra'in c)&&c.work){if(c.order==='circuit')[c.rest,c.exRest]=[c.exRest,c.rest];c.extra=keep&&c.rest!==c.exRest}return c};
-let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
+let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,bg:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
 const words=s=>[s>=60&&Math.floor(s/60)+' Min.',s%60&&s%60+' Sek.'].filter(Boolean).join(' ')||'0 Sek.';
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const parse=t=>{const m=t.trim().match(/^(\d+)(?::(\d{1,2}))?$/);return m?(m[2]!==undefined?m[1]*60+ +m[2]:+m[1]):NaN};
@@ -172,7 +175,7 @@ function draw(){
   $('h-rest').textContent=ext||cfg.ex===1?(circ?'zwischen den Übungen':'zwischen den Sätzen'):'zwischen Sätzen und Übungen';
   $('f-exRest').parentElement.hidden=!ext||open_!=='rest';$('h-exRest').textContent=circ?'nach jeder Runde':'nach jeder Übung';
   $('extrabox').hidden=!many;$('extra').checked=cfg.extra;$('extral').textContent=circ?'Nach jeder Runde länger pausieren':'Nach jeder Übung länger pausieren';$('h-sets').textContent=circ?'durch den Zirkel':'pro Übung';$('h-sets').previousSibling.data=circ?'Runden':'Sätze';
-  $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;
+  $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;$('bg').checked=opt.bg;
   $('total').textContent=words(length(cfg));
   if($('names').children.length!==cfg.ex)$('names').innerHTML=Array.from({length:cfg.ex},(_,i)=>`<input class="field" id="n-${i}" data-i="${i}" maxlength="40" placeholder="Übung ${i+1}" aria-label="Name von Übung ${i+1}">`).join('');
   for(const e of $('names').children)if(e!==document.activeElement)e.value=cfg.names[e.dataset.i]||'';
@@ -188,7 +191,7 @@ for(const [k,,,,,,t] of F){const i=$('f-'+k);i.onfocus=()=>i.select();i.onchange
 $('extra').onchange=e=>{cfg.extra=e.target.checked;draw()};
 $('order').onchange=e=>{cfg.order=e.target.value;draw()};
 $('names').oninput=e=>{cfg.names[e.target.dataset.i]=e.target.value.trim();draw()};
-for(const k of['sound','awake'])$(k).onchange=e=>{opt[k]=e.target.checked;store('opt',opt)};
+for(const k of['sound','awake','bg'])$(k).onchange=e=>{opt[k]=e.target.checked;store('opt',opt)};
 
 // Programme
 const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
@@ -279,20 +282,44 @@ addEventListener('hashchange',offer);
 // Töne
 let ac;
 function audio(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
-function beep(f,d=.13,at=0){if(!opt.sound||!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+function beep(f,d=.13,at=0){if(!opt.sound||sigOn()||!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.setValueAtTime(.3,t+d-.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const signal=t=>t==='work'?beep(1320,.55):t==='done'?[0,.25,.5].forEach(a=>beep(1320,.2,a)):beep(520,.45);
+// Tonspur: alle Signale des Trainings als eine Audiodatei. Sie läuft bei geschlossener App weiter und hält dort auch den Ablauf wach.
+// Nicht bei YouTube (stoppt im Hintergrund ohnehin) und ohne Musik nur auf Wunsch, weil sie Musik aus anderen Apps anhält.
+const sig=new Audio(),RATE=8000;let sigUrl,sigSeek=0;
+const total=p=>p.reduce((a,x)=>a+x.s,0);
+function track(p){const T=total(p),n=Math.ceil((T+1)*RATE),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,RATE,true);d.setUint32(28,RATE,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+  const tone=(at,f,len)=>{const a=44+Math.round(at*RATE),m=Math.round(len*RATE);for(let i=0;i<m&&a+i<b.length;i++)b[a+i]=128+Math.round((Math.floor(i*f*2/RATE)%2?-1:1)*38*Math.min(1,i/80,(m-i)/240))};
+  if(opt.sound){let at=0;for(const x of p){x.t==='work'?tone(at,1320,.55):tone(at,520,.45);at+=x.s;for(const k of[3,2,1])if(x.s>k)tone(at-k,880,.13)}for(const k of[0,.25,.5])tone(T+k,1320,.2)}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const sigOn=()=>!!run&&!!sigUrl&&!sig.paused;
+function sigStop(){sig.pause();if(sigUrl){sig.removeAttribute('src');URL.revokeObjectURL(sigUrl);sigUrl=null}}
+// Muss direkt im Tippen laufen
+function sigStart(){sigStop();if(!run||isYt()&&!run.nomusic||!opt.bg||!opt.src&&!opt.sound||total(run.plan)>10800)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  sigUrl=track(run.plan);sig.src=sigUrl;sigSeek=0;sigSync();media()}
+function sigSync(){if(!sigUrl||!run)return;const x=run.plan[run.i];if(x&&run.left!=null)return sig.pause();
+  const at=total(run.plan.slice(0,run.i))+(x?x.s-(run.end-Date.now())/1000:0);
+  if(Math.abs(sig.currentTime-at)>.3&&Date.now()-sigSeek>1500||!x){sig.currentTime=Math.max(0,at);sigSeek=Date.now()}
+  if(sig.paused)sig.play().catch(()=>{})}
+// Anzeige und Tasten auf dem Sperrbildschirm
+function media(){const m=navigator.mediaSession;if(!m||!sigUrl)return;const x=run?.plan[run.i];
+  try{m.metadata=new MediaMetadata({title:x?LABEL[x.t]+(x.t==='work'?': '+exName(run.cfg,x.e):''):'Geschafft!',artist:'Intervalltimer',artwork:[{src:new URL('icons/stoppuhr-orange-512.png',location).href,sizes:'512x512',type:'image/png'}]});
+    m.playbackState=run&&run.left==null?'playing':'paused';
+    m.setActionHandler('pause',()=>{if(!run?.plan[run.i])return;run.quiet=true;if(run.left==null)toggle();else musicSync()});
+    m.setActionHandler('play',()=>{if(!run?.plan[run.i])return;run.quiet=false;if(run.left!=null)toggle();else{musicSync();sigSync()}});
+    m.setActionHandler('nexttrack',opt.src==='own'?next:null)}catch{}}
 $('test').onclick=()=>{audio();setTimeout(()=>{[0,.4,.8].forEach(a=>beep(880,.13,a));beep(1320,.55,1.2)},80)};
 
 // Musik. Lautstärke läuft über Web Audio, weil iPhones audio.volume ignorieren.
 const DUCK=.25; // Anteil der Lautstärke in der Pause
-const el=new Audio();let gain,own=[],list=[],pos=0,url,want=false,job=0,stopT,trial=false,fails=0,loaded=false;
+const el=new Audio();let own=[],list=[],pos=0,url,want=false,job=0,stopT,trial=false,fails=0,loaded=false;
 // Zuletzt gelaufener Titel je Musikquelle, damit das nächste Training dort weitermacht
 let lastSong=load('last',{});
 const remember=id=>{if(id&&lastSong[opt.src]!==id){lastSong[opt.src]=id;store('last',lastSong)}};
 const tracks=()=>opt.src==='own'?own.map(o=>({id:o.id,name:o.name,get:async()=>o.blob})):[];
-function wire(){audio();if(gain||!ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination)}
 function queue(){list=tracks();pos=0;loaded=false;fails=0;if(opt.mix)for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
   const k=list.findIndex(t=>t.id===lastSong[opt.src]);if(k>0){if(opt.mix)list.unshift(...list.splice(k,1));else pos=k}}
 async function cue(){const my=++job,t=list[pos];if(!t)return;loaded=false;
@@ -355,13 +382,16 @@ $('ytsave').onclick=()=>{const y=parseYt($('yturl').value.trim()),m=t=>$('mmsg')
   y.name=$('ytname').value.trim()||'Playlist '+(yts.length+1);const i=yts.findIndex(o=>o.id===y.id);if(i<0)yts.push(y);else yts[i]=y;
   store('yts',yts);chooseMusic('yt:'+y.id);ytForm(null);drawMusic();m(`„${y.name}“ ist ausgewählt.`)};
 
-// level 0 = ausblenden und anhalten
-function level(v,sec=.6){if(!gain)return;clearTimeout(stopT);const g=gain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v*opt.vol/100*.8,t+sec);
-  want=v>0;if(want){if(loaded&&el.paused)el.play().catch(()=>{})}else stopT=setTimeout(()=>el.pause(),sec*1000+50)}
+// level 0 = ausblenden und anhalten. Bewusst ohne Web Audio: Nur ein einfaches Audio-Element spielt auf dem iPhone bei geschlossener App weiter.
+// Dafür lässt sich dort die Lautstärke nicht steuern, das iPhone ignoriert el.volume.
+function level(v,sec=.6){clearInterval(stopT);want=v>0;const to=v*opt.vol/100,from=el.volume,t0=Date.now(),end=()=>{clearInterval(stopT);el.volume=to;if(!want)el.pause()};
+  if(want&&loaded&&el.paused)el.play().catch(()=>{});
+  if(IOS||document.hidden||el.paused)return end();
+  stopT=setInterval(()=>{const k=(Date.now()-t0)/sec/1000;if(k>=1||document.hidden)end();else el.volume=Math.min(1,Math.max(0,from+(to-from)*k))},40)}
 function musicSync(){if(isYt())return ytSync(),$('song').hidden=!run?.plan[run.i]||run.wait||run.nomusic,$('song').textContent='Nächstes Stück';if(!list.length)return;const x=run?.plan[run.i];
-  if(!x)level(0,1.5);else if(x.t!=='rest')level(1);else level(opt.inrest==='duck'?DUCK:opt.inrest==='full'?1:0);songName()}
+  if(!x||run.quiet)level(0,x?.3:1.5);else if(x.t!=='rest')level(1);else level(opt.inrest==='duck'?DUCK:opt.inrest==='full'?1:0);songName()}
 // Muss direkt im Tippen laufen, sonst erlaubt das iPhone später keine Wiedergabe
-function musicStart(){endTrial();queue();if(!list.length)return;wire();want=false;
+function musicStart(){endTrial();queue();if(!list.length)return;want=false;
   el.src=SILENT;el.play().then(()=>{if(!want)el.pause()}).catch(()=>{}).finally(cue)}
 const SILENT=(()=>{const n=800,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
 function endTrial(){if(!trial)return;trial=false;job++;level(0,.2);$('listen').textContent='Probe hören'}
@@ -377,7 +407,7 @@ function drawMusic(){
   const n=own.length;useMusic();ytPrepare();
   $('srcs').replaceChildren(...['',...yts.map(y=>'yt:'+y.id),...(n?['own']:[])].map(v=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=srcName(v);b.setAttribute('aria-pressed',v===opt.src);
     b.onclick=()=>{chooseMusic(v);$('mmsg').textContent='';drawMusic();$('srcs').querySelector('[aria-pressed=true]')?.focus()};return b}));
-  $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS&&isYt()?'Musik wird leiser (YouTube auf iPhone und iPad: gleich laut)':'Musik wird leiser';
+  $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS?'Musik wird leiser (auf iPhone und iPad: gleich laut)':'Musik wird leiser';$('volbox').hidden=IOS;$('srcnote').textContent=isYt()?'YouTube spielt nur, solange die App geöffnet ist.':opt.src==='own'?'Läuft auch weiter, wenn du die App schließt.':'';
   $('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix0').setAttribute('aria-pressed',!opt.mix);$('mix1').setAttribute('aria-pressed',opt.mix);$('mixbox').hidden=!opt.src;
   drawProgs();drawPanel();
   const item=(name,del)=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=name;x.textContent='Entfernen';x.setAttribute('aria-label',name+' entfernen');x.onclick=del;d.append(t,x);return d};
@@ -415,6 +445,7 @@ function show(){keep();
   [...$('prog').children].forEach((e,j)=>e.className=j<=run.i?'past':'');
   document.querySelector('.ctl').hidden=!x;$('end').hidden=!!x&&run.left==null;$('end').textContent=x?'Training beenden':'Zurück zu den Einstellungen';
   $('pause').textContent=run.left!=null?'Fortsetzen':'Pause';face();musicSync();
+  sigSync();media();
   $('back').style.visibility=$('skip').style.visibility=run.wait?'hidden':'';if(run.wait){$('phase').textContent='Musik startet';$('what').textContent='';$('pause').textContent='Starten';$('next').textContent=''}}
 function face(){const x=run.plan[run.i],s=x?Math.max(0,Math.ceil((run.left??run.end-Date.now())/1000)):0,c=$('clock');
   c.textContent=x?(s>=60?fmt(s):s):'✓';c.className='num'+(s>=60?' long':'');return s}
@@ -423,17 +454,17 @@ function loop(){
   let i=run.i,end=run.end;const now=Date.now();
   while(i<run.plan.length&&end<=now){i++;if(run.plan[i])end+=run.plan[i].s*1000}
   if(i!==run.i){phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
-  const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);last=s}}
+  sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);last=s}}
 function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.classList.remove('yt')}
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();scrollTo(0,0)}
 function jump(i){if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
 function finish(){run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
 function toggle(){audio();if(run.wait){if(ypReady&&ypCue!=='läuft'&&ypSrc===opt.src)ytPlay();return begin()}if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());if(!opt.src||run.nomusic)wake(false)}show()}
-$('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
-$('pause').onclick=toggle;$('skip').onclick=()=>jump(run.i+1);
+$('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();sigStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
+$('pause').onclick=()=>{run.quiet=false;toggle()};$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
 $('back').onclick=()=>{const gone=run.plan[run.i].s*1000-(run.left??run.end-Date.now());jump(gone<2000?Math.max(0,run.i-1):run.i)};
-$('end').onclick=()=>{run=null;keep();if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
+$('end').onclick=()=>{run=null;keep();sigStop();if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(!run||run.wait||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&!run.wait&&run.plan[run.i]&&(run.left==null||opt.src&&!run.nomusic)){audio();loop();musicSync();wake(true)}});
 
@@ -455,7 +486,7 @@ function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;op
     const rest=old.left!=null?0:old.end+old.plan.slice(old.i+1).reduce((a,x)=>a+x.s*1000,0)-Date.now();
     if(rest>-600000){run=old;const src=opt.src;if(isYt()&&!run.nomusic){$('ytbox').hidden=false;document.body.classList.add('yt')}open();loop();if(run.left==null&&run.plan[run.i])wake(true);
       // Nach dem Neustart erlaubt der Browser Musik erst wieder beim ersten Tippen
-      addEventListener('click',()=>{if(!run?.plan[run.i]||run.nomusic||!src)return;audio();if(!isYt())musicStart();musicSync()},{once:true})}
+      addEventListener('click',()=>{if(!run?.plan[run.i])return;audio();if(!isYt()){musicStart();sigStart()}musicSync()},{once:true})}
     else store('run',null)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run,sel}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
