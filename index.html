@@ -322,7 +322,7 @@ function ytPlay(){const l=yp.getPlaylist?.(),fresh=ypCue==='bereit';ypCue='';
   else yp.playVideo()}
 function ytState(e){const S=e.data;
   if(S===5){ypCue='bereit';if(ypSrc===opt.src&&run&&!run.nomusic)ytPlay()}
-  if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();remember(yp.getPlaylist?.()?.[yp.getPlaylistIndex()]);if(!run.mixed){run.mixed=true;yp.setShuffle(opt.mix)}if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo()}
+  if(S===1){ypBad=0;clearTimeout(ypTimer);if(!run)return yp.pauseVideo();remember(yp.getPlaylist?.()?.[yp.getPlaylistIndex()]);if(!run.mixed){run.mixed=true;yp.setShuffle(opt.mix)}if(run.wait)begin();else if(run.nomusic||!wantYt())yp.pauseVideo();else yp.setVolume(Math.round(ytLevel()*opt.vol))}
   // Am Ende von vorne: einzelne Videos sofort, Playlists übernimmt setLoop. Bleibt der Player trotzdem stehen, hilft der Zeitgeber nach.
   clearTimeout(ypEnd);if(S===0&&run){if(!yp.getPlaylist?.()?.length){yp.seekTo(0);yp.playVideo()}else ypEnd=setTimeout(()=>{if(run&&!run.nomusic&&wantYt()&&yp.getPlayerState()===0)yp.playVideoAt(0)},2000)}}
 function ytError(e){if(!run){ypSrc='';return}const n=yp.getPlaylist?.()?.length||1;
@@ -404,7 +404,9 @@ async function wake(on){$('wakemsg').textContent='';
 // Ablauf. run.end = Zeitpunkt, an dem die Phase endet; run.left = Rest in ms, wenn pausiert
 let run=null,tick,last;
 function phase(i,end){run.i=i;run.end=end;last=null;show()}
-function show(){
+// Laufendes Training sichern: Räumt das Handy die App im Hintergrund weg, geht es beim Öffnen an der richtigen Stelle weiter
+const keep=()=>store('run',run&&!run.wait&&run.plan[run.i]?run:null);
+function show(){keep();
   const p=run.plan,x=p[run.i],c=run.cfg,nx=p.slice(run.i+1).find(y=>y.t==='work'),circ=c.order==='circuit';
   const info=y=>`${exName(c,y.e)}, ${circ?'Runde':'Satz'} ${y.n} von ${c.sets}`;
   $('run').className=x?x.t:'done';$('phase').textContent=x?LABEL[x.t]:'Geschafft!';
@@ -431,7 +433,7 @@ $('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();
 $('pause').onclick=toggle;$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
 $('back').onclick=()=>{const gone=run.plan[run.i].s*1000-(run.left??run.end-Date.now());jump(gone<2000?Math.max(0,run.i-1):run.i)};
-$('end').onclick=()=>{run=null;if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
+$('end').onclick=()=>{run=null;keep();if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(!run||run.wait||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&!run.wait&&run.plan[run.i]&&(run.left==null||opt.src&&!run.nomusic)){audio();loop();musicSync();wake(true)}});
 
@@ -449,7 +451,12 @@ function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;op
   // Ältere Fassung: Programme ohne eigene Musik folgten einer gemeinsamen Auswahl, die gibt es nicht mehr
   for(const p of progs){p.music??=opt.base;p.mix??=opt.baseMix}store('progs',progs);
   if(d?.sel)sel=d.sel;if(sel?.m==='edit')sel.m='view';if(!sel||sel.m==='view'&&!cur()){const q=progs.find(p=>F.every(f=>p.cfg[f[0]]===cfg[f[0]])&&p.cfg.order===cfg.order&&p.cfg.extra===cfg.extra);sel=q?{m:'view',n:q.name}:{m:'free',d:''}}
-  if(sel.m==='view'){const p=cur();cfg=structuredClone(p.cfg);sel.mu=p.music;sel.mix=p.mix}else{sel.mu??=opt.base;sel.mix??=opt.baseMix}drawMusic();draw();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic();offer()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+  if(sel.m==='view'){const p=cur();cfg=structuredClone(p.cfg);sel.mu=p.music;sel.mix=p.mix}else{sel.mu??=opt.base;sel.mix??=opt.baseMix}drawMusic();draw();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic();offer()});const old=d?.run??load('run',null);if(old&&!old.wait&&old.plan?.[old.i]){
+    const rest=old.left!=null?0:old.end+old.plan.slice(old.i+1).reduce((a,x)=>a+x.s*1000,0)-Date.now();
+    if(rest>-600000){run=old;const src=opt.src;if(isYt()&&!run.nomusic){$('ytbox').hidden=false;document.body.classList.add('yt')}open();loop();if(run.left==null&&run.plan[run.i])wake(true);
+      // Nach dem Neustart erlaubt der Browser Musik erst wieder beim ersten Tippen
+      addEventListener('click',()=>{if(!run?.plan[run.i]||run.nomusic||!src)return;audio();if(!isYt())musicStart();musicSync()},{once:true})}
+    else store('run',null)}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run,sel}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
