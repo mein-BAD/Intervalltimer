@@ -26,7 +26,6 @@ button{min-height:48px;border:0;border-radius:10px;padding:0 18px;background:var
 h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:34px}h2{font-size:26px;margin-bottom:10px}
 header{background:var(--work);color:#1b0a02;padding:16px max(5vw,16px) 18px}
-header p{margin:4px 0 0}
 .strip{display:flex;height:26px;border-radius:6px;overflow:hidden;background:#0002}
 .strip i{display:block;box-shadow:inset -1px 0 #0005}
 .work{background:var(--work)}.rest{background:var(--rest)}.big{background:var(--big)}.prep{background:var(--prep)}
@@ -39,10 +38,12 @@ small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
 .line{display:flex;gap:8px;margin-top:12px}.line>:first-child{flex:1}
 .field{width:100%;height:48px;border:2px solid var(--soft);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 #offer{background:var(--prep);color:#1b0a02;padding:16px max(5vw,16px)}#offer p{margin:0}#offer button{background:#1b0a02;color:#fff;flex:1}
-#favs{display:flex;flex-wrap:wrap;gap:8px;padding:16px max(5vw,16px) 0;max-width:1240px;margin:auto}
-#favs button{display:flex;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere}#favs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 svg.star{width:24px;height:24px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}.fav svg.star{fill:var(--prep);stroke:light-dark(#a87800,#ffc91f)}
-#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line{flex-wrap:wrap}#progs .line>:nth-child(2){flex:1;overflow-wrap:anywhere}#progs select{flex:none;width:calc(100% - 56px);margin-left:56px;height:44px}
+#progs .line{margin-top:8px}#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line>:last-child{flex:1;text-align:left;padding:8px 16px;overflow-wrap:anywhere}
+button[aria-pressed=true]:not([aria-label]){background:var(--ink);color:var(--bg)}button[aria-pressed=true]:not([aria-label]) small{color:inherit}
+.two>*{flex:1;padding-block:8px}
+#panel{margin-top:30px;padding-top:22px;border-top:3px solid var(--work);scroll-margin-top:0}#panel h2{font-size:32px;margin:0;outline:0;overflow-wrap:anywhere}#panel p{margin:4px 0 12px}#msg:not(:empty){margin-bottom:12px;font-size:16px;color:inherit}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--soft)}dt{color:var(--mute)}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
 #vol{width:100%;height:44px;accent-color:var(--work)}#own .line span{align-self:center;overflow-wrap:anywhere}#own .yt{flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--soft)}#own .yt span{flex:1 1 100%;font-weight:600}#own .yt :is(a,button){flex:1 1 auto;min-height:48px;padding:0 12px}#own a{display:grid;place-items:center;background:var(--soft);border-radius:10px;color:inherit;text-decoration:none;font-weight:600}
 #song{background:none;color:inherit;min-height:44px;font-size:16px;align-self:center;max-width:100%}
 #names{display:grid;gap:8px;margin-top:8px}
@@ -63,35 +64,34 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 .ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
 .ctl button{padding:0 6px}.ctl button,#end{background:#0003;color:inherit;min-height:64px}
 .ctl #pause{background:#1b0a02;color:#fff;font-size:20px}
-@media(min-width:700px){body{font-size:18px}small{font-size:15px}main{padding-bottom:32px}
+@media(min-width:700px){body{font-size:18px}small{font-size:15px}
 .row{grid-template-columns:minmax(0,1fr) 60px 92px 60px}.row button{min-height:56px;font-size:28px}.row input{height:56px;font-size:34px}
-#go{position:absolute;top:44px;bottom:auto;left:auto;width:min(40vw,380px);height:112px;margin:0;font-size:28px}
+#go{font-size:26px}
 #next{font-size:24px}.ctl button,#end{min-height:88px;font-size:22px}.ctl #pause{font-size:28px}}
 @media(max-height:480px){#run{padding-block:8px;gap:4px}#run h1{font-size:30px}#what{font-size:18px}#clock,#clock.long{font-size:min(44cqh,36cqw)}.ctl button,#end{min-height:48px;font-size:18px}.ctl #pause{font-size:20px}#next{font-size:16px}}
 </style></head><body>
 <div id="setup">
-<header><h1>Intervalltimer</h1><p>Dieses Training dauert <b id="total"></b></p></header>
+<header><h1>Intervalltimer</h1></header>
 <div id="offer" hidden><p id="offert"></p><div class="line"><button id="offery">Übernehmen</button><button id="offern">Nein danke</button></div></div>
-<nav id="favs" aria-label="Favoriten" hidden></nav>
 <main>
-<section><h2>Zeiten und Ablauf</h2><div id="rows"></div>
+<div>
+<section><h2>Training auswählen</h2><div id="progs"></div>
+<div class="line two"><button id="new">Neues Programm<small>einstellen und speichern</small></button><button id="free">Freies Training<small>nur einstellen, nicht speichern</small></button></div>
+<small id="pmsg" role="status" style="margin-top:8px"></small></section>
+<section id="panel"><small id="kind"></small><h2 id="title" tabindex="-1"></h2><p>Dauer insgesamt: <b id="total"></b></p>
+<small id="msg" role="status"></small>
+<div id="view"><dl id="facts"></dl><div class="line two"><button id="edit">Bearbeiten</button><button id="del">Löschen</button></div></div>
+<div id="editor">
+<div id="namebox"><label for="pname">Name</label><input class="field" id="pname" maxlength="40" autocomplete="off" placeholder="Zum Beispiel Beintag"></div>
+<div id="rows"></div>
 <label class="check" id="extrabox"><input type="checkbox" id="extra"><span id="extral"></span></label>
 <div style="margin-top:14px"><label for="order">Reihenfolge</label>
 <select class="field" id="order"><option value="sets">Alle Sätze einer Übung, dann die nächste</option><option value="circuit">Zirkel: alle Übungen, dann die nächste Runde</option></select></div>
+<div style="margin-top:14px"><label for="pmusic">Musik für dieses Training</label><select class="field" id="pmusic"></select></div>
 <details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer">Übungen benennen</summary><div id="names"></div></details>
-<h2 style="margin:22px 0 0">Dieses Training speichern</h2>
-<div class="line"><input class="field" id="pname" maxlength="40" placeholder="Name, zum Beispiel Beintag" aria-label="Name des Programms"><button id="save">Speichern</button></div>
-<small id="msg" role="status" style="margin-top:8px"></small></section>
-<section><h2>Programme</h2><div id="progs"></div>
-<small id="pmsg" role="status" style="margin-top:8px"></small>
-<details style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
-<small>Der Link enthält alle Programme und YouTube-Playlists von hier. Schick ihn dir selbst und füge ihn auf dem anderen Gerät unten ein.</small>
-<button id="tcopy" style="margin-top:8px;width:100%">Link mit meinen Programmen kopieren</button>
-<input class="field" id="tout" readonly hidden aria-label="Link mit deinen Programmen" style="margin-top:8px">
-<div class="line"><input class="field" id="tin" autocomplete="off" placeholder="Link hier einfügen" aria-label="Link mit Programmen einfügen"><button id="tuse">Übernehmen</button></div>
-<small id="tmsg" role="status" style="margin-top:8px"></small></details>
-<h2 style="margin-top:30px">Musik</h2>
-<label for="src">Was soll laufen?</label><select class="field" id="src"></select>
+<button id="cancel" style="margin-top:14px;width:100%">Abbrechen</button></div></section></div>
+<section><h2>Musik</h2>
+<label for="src">Musik für Trainings ohne eigene Playlist</label><select class="field" id="src"></select>
 <details id="ytadd" style="margin-top:8px"><summary style="min-height:44px;cursor:pointer;padding-top:10px" id="yttitle">YouTube-Playlist hinzufügen</summary>
 <input class="field" id="yturl" inputmode="url" autocomplete="off" placeholder="Link aus YouTube oder YouTube Music" aria-label="Link zur Playlist">
 <div class="line"><input class="field" id="ytname" maxlength="40" placeholder="Name, zum Beispiel Training" aria-label="Name der Playlist"><button id="ytsave">Hinzufügen</button></div><button id="ytcancel" hidden style="margin-top:8px">Abbrechen</button>
@@ -105,6 +105,12 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
 <button id="test">Ton testen</button>
+<details style="margin-top:22px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
+<small>Der Link enthält alle Programme und YouTube-Playlists von hier. Schick ihn dir selbst und füge ihn auf dem anderen Gerät unten ein.</small>
+<button id="tcopy" style="margin-top:8px;width:100%">Link mit meinen Programmen kopieren</button>
+<input class="field" id="tout" readonly hidden aria-label="Link mit deinen Programmen" style="margin-top:8px">
+<div class="line"><input class="field" id="tin" autocomplete="off" placeholder="Link hier einfügen" aria-label="Link mit Programmen einfügen"><button id="tuse">Übernehmen</button></div>
+<small id="tmsg" role="status" style="margin-top:8px"></small></details>
 <div id="inst" hidden><h2 style="margin-top:30px">Als App installieren</h2><button id="install" hidden>Jetzt installieren</button>
 <p id="how" style="margin:0"></p></div></section>
 </main><button id="go">Starten</button></div>
@@ -126,7 +132,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('itimer.'+k))??d}c
 const store=(k,v)=>{try{localStorage.setItem('itimer.'+k,JSON.stringify(v));return true}catch{return false}};
 // Ältere Fassung hatte immer zwei Pausen, im Zirkel mit vertauschter Bedeutung
 const upgrade=(c,keep)=>{if(!('extra'in c)&&c.work){if(c.order==='circuit')[c.rest,c.exRest]=[c.exRest,c.rest];c.extra=keep&&c.rest!==c.exRest}return c};
-let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,fav:p.fav??!START.some(x=>x.name===p.name),cfg:upgrade(p.cfg,true)})),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
+let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
 const words=s=>[s>=60&&Math.floor(s/60)+' Min.',s%60&&s%60+' Sek.'].filter(Boolean).join(' ')||'0 Sek.';
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const parse=t=>{const m=t.trim().match(/^(\d+)(?::(\d{1,2}))?$/);return m?(m[2]!==undefined?m[1]*60+ +m[2]:+m[1]):NaN};
@@ -141,6 +147,7 @@ function build(c){
     const change=c.extra&&b===B-1,s=change?c.exRest:c.rest;
     if(s)p.push({t:change?'big':'rest',s,e,n});
   }return p}
+const length=c=>build(c).reduce((a,x)=>a+x.s,0);
 const exName=(c,e)=>c.names[e]||'Übung '+(e+1);
 const bars=p=>p.map(x=>`<i class="${x.t}" style="flex:${x.s}"></i>`).join('');
 
@@ -154,10 +161,10 @@ function draw(){
   $('f-exRest').parentElement.hidden=!ext;$('h-exRest').textContent=circ?'nach jeder Runde':'nach jeder Übung';
   $('extrabox').hidden=!many;$('extra').checked=cfg.extra;$('extral').textContent=circ?'Nach jeder Runde länger pausieren':'Nach jeder Übung länger pausieren';$('h-sets').textContent=circ?'Runden durch den Zirkel':'pro Übung';
   $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;
-  const p=build(cfg);$('total').textContent=words(p.reduce((a,x)=>a+x.s,0));
+  $('total').textContent=words(length(cfg));
   if($('names').children.length!==cfg.ex)$('names').innerHTML=Array.from({length:cfg.ex},(_,i)=>`<input class="field" id="n-${i}" data-i="${i}" maxlength="40" placeholder="Übung ${i+1}" aria-label="Name von Übung ${i+1}">`).join('');
   for(const e of $('names').children)if(e!==document.activeElement)e.value=cfg.names[e.dataset.i]||'';
-  drawFavs();store('cfg',cfg);
+  store('cfg',cfg);if(sel.m==='free')store('free',cfg);drawPanel();
 }
 function set(k,v){const f=F.find(x=>x[0]===k);if(Number.isFinite(v))cfg[k]=Math.min(f[4],Math.max(f[3],Math.round(v)));draw()}
 function step(b){const k=b.dataset.k,f=F.find(x=>x[0]===k);set(k,cfg[k]+f[5]*b.dataset.d)}
@@ -175,32 +182,48 @@ for(const k of['sound','awake'])$(k).onchange=e=>{opt[k]=e.target.checked;store(
 const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 // p.music: feste Musik des Programms; fehlt sie, gilt die Auswahl unter „Musik“ (opt.base)
 const hasSrc=v=>v===''||v==='own'&&own.length>0||yts.some(y=>'yt:'+y.id===v);
-function useMusic(p){endTrial();opt.src=[p.music,opt.base,''].find(v=>v!==undefined&&hasSrc(v));store('opt',opt);drawMusic()}
-function chooseMusic(v){opt.src=opt.base=v;store('opt',opt)}
-function pick(p){cfg=structuredClone(p.cfg);$('pname').value=p.name;$('msg').textContent='';useMusic(p);draw();$('pmsg').textContent=`„${p.name}“ ist eingestellt.`;scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-const same=c=>F.every(f=>c[f[0]]===cfg[f[0]])&&c.order===cfg.order&&c.extra===cfg.extra;
-function drawFavs(){const f=progs.filter(p=>p.fav);$('favs').hidden=!f.length;
-  $('favs').replaceChildren(...f.map(p=>{const b=document.createElement('button');b.className='fav';b.innerHTML=STAR;b.append(p.name);b.setAttribute('aria-pressed',same(p.cfg));b.onclick=()=>pick(p);return b}))}
+const pickSrc=(...v)=>v.find(x=>x!==undefined&&(hasSrc(x)||x==='own'&&!ready))??'';
+function useMusic(){opt.base=pickSrc(opt.base);const v=pickSrc(sel.mu,opt.base);if(v!==opt.src)endTrial();opt.src=v;store('opt',opt)}
+function chooseMusic(v){opt.base=v;useMusic()}
+const srcName=v=>v===''?'Ohne Musik':v==='own'?'Eigene Musik':'YouTube: '+(yts.find(y=>'yt:'+y.id===v)?.name??'');
+// Auswahl: view = gespeichertes Programm ansehen, edit = es ändern, new = neues Programm, free = freies Training ohne Speichern
+// sel.n: Name des Programms, sel.mu: feste Musik (fehlt sie, gilt die Auswahl unter „Musik“), sel.d: eingetippter Name
+let sel=load('sel',null);
+const cur=()=>progs.find(p=>p.name===sel.n),drafting=()=>sel.m==='edit'||sel.m==='new';
+function select(m,p,jump=true){const back=sel?.m==='view'||sel?.m==='free'?{m:sel.m,n:sel.n}:sel?.back;
+  sel={m,n:p?.name,mu:p?p.music:m==='new'?opt.base||undefined:undefined,d:p?.name??'',back};
+  cfg=structuredClone(p?p.cfg:m==='free'?{...BASE,...load('free',{})}:BASE);$('msg').textContent=$('pmsg').textContent='';drawMusic();draw();
+  if(jump){$('title').focus({preventScroll:true});$('panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+function home(){const b=sel.back,p=progs.find(x=>x.name===b?.n)??progs[0];if(b?.m==='free'||!p)select('free',null,false);else select('view',p,false)}
+function drawPanel(){store('sel',sel);const p=cur(),ed=drafting(),c=cfg,circ=c.order==='circuit';
+  $('kind').textContent={view:'Gespeichertes Programm',edit:'Gespeichertes Programm ändern',new:'Neues Programm',free:'Wird nicht gespeichert'}[sel.m];
+  $('title').textContent=sel.m==='new'?'Neues Programm':sel.m==='free'?'Freies Training':sel.n;$('kind').hidden=sel.m==='new';
+  $('view').hidden=sel.m!=='view';$('editor').hidden=sel.m==='view';$('namebox').hidden=!ed;$('cancel').hidden=!ed;$('go').textContent=ed?'Programm speichern':'Starten';
+  if($('pname')!==document.activeElement)$('pname').value=sel.d;
+  const names=c.names.slice(0,c.ex).filter(Boolean).join(', '),many=circ?c.sets>1:c.ex>1;
+  $('facts').replaceChildren(...[['Vorlaufzeit',words(c.prep)],['Trainingszeit',words(c.work)],['Pause',words(c.rest)],c.extra&&many&&[circ?'Pause nach jeder Runde':'Pause nach jeder Übung',words(c.exRest)],[circ?'Runden':'Sätze',c.sets],['Übungen',c.ex],names&&['Namen',names],c.ex>1&&['Reihenfolge',circ?'Zirkel':'Übung für Übung'],['Musik',srcName(opt.src)]].filter(Boolean).map(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;d.append(t,v);return d}));
+  $('new').setAttribute('aria-pressed',sel.m==='new');$('free').setAttribute('aria-pressed',sel.m==='free');
+  for(const d of $('progs').children)d.lastChild.setAttribute('aria-pressed',!!p&&d.lastChild.dataset.n===p.name)}
 // Favoriten zuerst, sonst in der gespeicherten Reihenfolge
 function drawProgs(){
-  drawFavs();$('progs').replaceChildren(...[...progs].sort((a,b)=>!!b.fav-!!a.fav).map(p=>{
-    const d=document.createElement('div');d.className='line';
-    const a=document.createElement('button'),x=document.createElement('button');
-    a.style.textAlign='left';a.textContent=p.name;
-    const s=document.createElement('small');s.textContent=fmt(build(p.cfg).reduce((q,y)=>q+y.s,0))+' gesamt';a.append(s);a.style.padding='8px 16px';
-    a.onclick=()=>pick(p);
-    const f=document.createElement('button');f.innerHTML=STAR;f.className=p.fav?'fav':'';f.setAttribute('aria-pressed',!!p.fav);f.setAttribute('aria-label',p.name+' als Favorit');
-    f.onclick=()=>{p.fav=!p.fav;store('progs',progs);drawProgs();$('pmsg').textContent=p.fav?`„${p.name}“ steht jetzt oben.`:`„${p.name}“ ist kein Favorit mehr.`};
-    x.textContent='Löschen';x.setAttribute('aria-label',p.name+' löschen');
-    x.onclick=()=>{if(x.dataset.sure){progs.splice(progs.indexOf(p),1);store('progs',progs);drawProgs();$('pmsg').textContent=`„${p.name}“ gelöscht.`}else{x.dataset.sure=1;x.textContent='Wirklich?';setTimeout(()=>{delete x.dataset.sure;x.textContent='Löschen'},3000)}};
-    const m=document.createElement('select');m.className='field';m.setAttribute('aria-label','Musik für '+p.name);
-    const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;m.append(o)};O('*','Keine feste Musik');O('','Immer ohne Musik');yts.forEach(y=>O('yt:'+y.id,'YouTube: '+y.name));if(own.length||p.music==='own')O('own','Eigene Musik');
-    m.value=p.music??'*';m.onchange=()=>{if(m.value==='*')delete p.music;else p.music=m.value;store('progs',progs);$('pmsg').textContent=`Musik für „${p.name}“ geändert.`;if(same(p.cfg))useMusic(p)};
-    d.append(f,a,x,m);return d}));
-}
-$('save').onclick=()=>{const name=$('pname').value.trim();if(!name){$('msg').textContent='Gib dem Programm zuerst einen Namen.';$('pname').focus();return}
-  const e={name,cfg:structuredClone(cfg)},i=progs.findIndex(p=>p.name===name);if(i<0)progs.unshift({...e,fav:true,...(opt.src?{music:opt.src}:{})});else progs[i]={...progs[i],...e};
-  const ok=store('progs',progs);drawProgs();navigator.storage?.persist?.().catch(()=>{});$('msg').textContent=!ok?'Dieser Browser lässt kein Speichern zu.':i<0?`„${name}“ ist gespeichert und steht jetzt oben als Knopf.`:`„${name}“ überschrieben.`};
+  $('progs').replaceChildren(...[...progs].sort((a,b)=>!!b.fav-!!a.fav).map(p=>{
+    const d=document.createElement('div'),a=document.createElement('button'),f=document.createElement('button'),s=document.createElement('small');d.className='line';
+    a.textContent=a.dataset.n=p.name;s.textContent=words(length(p.cfg));a.append(s);a.onclick=()=>select('view',p);
+    f.innerHTML=STAR;f.className=p.fav?'fav':'';f.setAttribute('aria-pressed',!!p.fav);f.setAttribute('aria-label',p.name+' als Favorit');
+    f.onclick=()=>{p.fav=!p.fav;store('progs',progs);drawProgs();drawPanel();$('pmsg').textContent=p.fav?`„${p.name}“ steht jetzt oben.`:`„${p.name}“ ist kein Favorit mehr.`};
+    d.append(f,a);return d}))}
+$('new').onclick=()=>select('new');$('free').onclick=()=>select('free');$('edit').onclick=()=>select('edit',cur());
+$('cancel').onclick=()=>{if(sel.m==='edit')select('view',cur());else{home();scrollTo(0,0)}};
+$('del').onclick=()=>{const x=$('del'),n=sel.n,off=()=>{delete x.dataset.sure;x.textContent='Löschen'};
+  if(x.dataset.sure!==n){x.dataset.sure=n;x.textContent='Wirklich löschen?';setTimeout(off,3000);return}
+  off();progs=progs.filter(p=>p.name!==n);store('progs',progs);sel.back=null;sel.m='edit';home();$('pmsg').textContent=`„${n}“ gelöscht.`;scrollTo(0,0)};
+$('pname').oninput=e=>{sel.d=e.target.value;store('sel',sel)};
+$('pmusic').onchange=e=>{sel.mu=e.target.value==='*'?undefined:e.target.value;drawMusic();drawPanel()};
+function save(){const name=sel.d.trim(),old=sel.m==='edit'?cur():null,no=t=>{$('msg').textContent=t;$('panel').scrollIntoView();$('pname').focus({preventScroll:true})};
+  if(!name)return no('Gib dem Programm zuerst einen Namen.');if(progs.some(p=>p!==old&&p.name===name))return no(`„${name}“ gibt es schon. Wähle einen anderen Namen.`);
+  const e={...old,name,cfg:structuredClone(cfg)};if(sel.mu===undefined)delete e.music;else e.music=sel.mu;
+  if(old)progs[progs.indexOf(old)]=e;else progs.unshift(e);
+  const ok=store('progs',progs);navigator.storage?.persist?.().catch(()=>{});select('view',e);$('msg').textContent=ok?'Gespeichert.':'Dieser Browser lässt kein Speichern zu.'}
 
 // Übertragen: Programme und Playlists stecken im Link hinter #t=, nichts läuft über einen Server
 const HOME='https://mein-bad.github.io/Intervalltimer/';
@@ -216,7 +239,7 @@ function unpack(t){const m=/#t=([\w-]+)/.exec(t);if(!m)return null;
     return p.length||y.length?{p,y}:null}catch{return null}}
 function adopt(d){for(const y of d.y){const i=yts.findIndex(z=>z.id===y.id);if(i<0)yts.push(y);else yts[i]=y}
   for(const q of d.p){const i=progs.findIndex(z=>z.name===q.name);if(i<0)progs.push(q);else progs[i]=q}
-  const ok=store('yts',yts)&&store('progs',progs);drawMusic();return ok?`${d.p.length} ${d.p.length===1?'Programm':'Programme'} und ${d.y.length} ${d.y.length===1?'Playlist':'Playlists'} übernommen.`:'Dieser Browser lässt kein Speichern zu.'}
+  const ok=store('yts',yts)&&store('progs',progs);if(sel.m==='view'&&cur())select('view',cur(),false);else{drawMusic();drawPanel()}return ok?`${d.p.length} ${d.p.length===1?'Programm':'Programme'} und ${d.y.length} ${d.y.length===1?'Playlist':'Playlists'} übernommen.`:'Dieser Browser lässt kein Speichern zu.'}
 $('tcopy').onclick=async()=>{const l=pack();$('tout').hidden=false;$('tout').value=l;try{await navigator.clipboard.writeText(l);$('tmsg').textContent='Kopiert. Füge den Link jetzt zum Beispiel in WhatsApp ein.'}catch{$('tout').focus();$('tout').select();$('tmsg').textContent='Bitte kopiere den markierten Link von Hand.'}};
 $('tuse').onclick=()=>{const d=unpack($('tin').value);$('tmsg').textContent=d?adopt(d):'In diesem Text ist kein gültiger Link mit Programmen. Kopiere ihn bitte vollständig.';if(d)$('tin').value=''};
 function offer(){const d=unpack(location.hash);if(!d)return;$('offert').textContent=`Dieser Link enthält ${d.p.map(q=>'„'+q.name+'“').join(', ')||'Playlists'}. Hier übernehmen? Gleichnamige Programme werden ersetzt.`;$('offer').hidden=false;
@@ -297,10 +320,10 @@ $('ytsave').onclick=()=>{const y=parseYt($('yturl').value.trim()),m=t=>$('mmsg')
   if(/^(LM|LL|WL)$/.test(y.id))return m('Diese Liste ist immer privat. Lege bei YouTube eine eigene Playlist an und stelle sie auf „Nicht gelistet“.');
   
   if(editing){const o=editing;if(yts.some(z=>z!==o&&z.id===y.id))return m('Diese Playlist ist schon in deiner Liste.');
-    const was='yt:'+o.id;o.name=$('ytname').value.trim()||o.name;o.id=y.id;o.kind=y.kind;const now='yt:'+o.id;if(opt.src===was)opt.src=now;if(opt.base===was)opt.base=now;for(const q of progs)if(q.music===was)q.music=now;store('progs',progs);
+    const was='yt:'+o.id;o.name=$('ytname').value.trim()||o.name;o.id=y.id;o.kind=y.kind;const now='yt:'+o.id;if(sel.mu===was)sel.mu=now;if(opt.base===was)opt.base=now;for(const q of progs)if(q.music===was)q.music=now;store('progs',progs);
     store('yts',yts);store('opt',opt);ytForm(null);drawMusic();return m(`„${o.name}“ gespeichert.`)}
   y.name=$('ytname').value.trim()||'Playlist '+(yts.length+1);const i=yts.findIndex(o=>o.id===y.id);if(i<0)yts.push(y);else yts[i]=y;
-  store('yts',yts);chooseMusic('yt:'+y.id);ytForm(null);drawMusic();m(`„${y.name}“ ist ausgewählt und startet mit dem Training.`)};
+  store('yts',yts);chooseMusic('yt:'+y.id);ytForm(null);drawMusic();m(opt.src==='yt:'+y.id?`„${y.name}“ ist ausgewählt und startet mit dem Training.`:`„${y.name}“ ist hinzugefügt. Das gewählte Training hat eine andere Musik, ändern kannst du sie dort unter „Bearbeiten“.`)};
 
 // level 0 = ausblenden und anhalten
 function level(v,sec=.6){if(!gain)return;clearTimeout(stopT);const g=gain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v*opt.vol/100*.8,t+sec);
@@ -314,22 +337,23 @@ const SILENT=(()=>{const n=800,b=new Uint8Array(44+n).fill(128),d=new DataView(b
 function endTrial(){if(!trial)return;trial=false;job++;level(0,.2);$('listen').textContent='Probe hören'}
 $('listen').onclick=()=>{if(trial)return endTrial();musicStart();if(!list.length){$('mmsg').textContent='Wähle zuerst aus, was laufen soll.';return}trial=true;level(1);$('listen').textContent='Anhalten'};
 $('song').onclick=()=>isYt()?yp?.nextVideo?.():next();
-$('src').onchange=e=>{endTrial();chooseMusic(e.target.value);drawMusic()};
+$('src').onchange=e=>{chooseMusic(e.target.value);drawMusic()};
 $('inrest').onchange=e=>{opt.inrest=e.target.value;store('opt',opt)};
 $('mix').onchange=e=>{opt.mix=e.target.checked;store('opt',opt)};
 $('vol').oninput=e=>{opt.vol=+e.target.value;store('opt',opt);if(trial)level(1,.1)};
 // Eigene Dateien liegen in IndexedDB auf dem Gerät
 const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('itimer',1);o.onupgradeneeded=()=>o.result.createObjectStore('songs',{keyPath:'id'});o.onerror=()=>no(o.error);
   o.onsuccess=()=>{const t=o.result.transaction('songs',mode),q=f(t.objectStore('songs'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onabort=t.onerror=()=>{o.result.close();no(t.error)}}});
-function drawMusic(){ytPrepare();
-  const n=own.length;if(opt.src&&!isYt()&&opt.src!=='own'||opt.src==='own'&&!n&&ready||isYt()&&!yts.some(y=>'yt:'+y.id===opt.src))opt.src='';
+function drawMusic(){
+  const n=own.length;useMusic();ytPrepare();
   const O=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
   $('src').replaceChildren(O('','Keine Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n?[O('own',`Eigene Musik (${n})`)]:[]));
   $('listen').hidden=opt.src!=='own';$('duck').textContent=IOS&&isYt()?'Musik wird leiser (YouTube auf iPhone und iPad: gleich laut)':'Musik wird leiser';if(!yts.length)$('ytadd').open=true;
-  $('src').value=opt.src;$('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix').checked=opt.mix;
-  drawProgs();
+  $('pmusic').replaceChildren(O('*',`Wie unten bei „Musik“ (${srcName(opt.base)})`),O('','Ohne Musik'),...yts.map(y=>O('yt:'+y.id,'YouTube: '+y.name)),...(n||sel.mu==='own'?[O('own','Eigene Musik')]:[]));$('pmusic').value=sel.mu??'*';
+  $('src').value=opt.base;$('inrest').value=opt.inrest;$('vol').value=opt.vol;$('mix').checked=opt.mix;
+  drawProgs();drawPanel();
   const item=(name,del)=>{const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');d.className='line';t.textContent=name;x.textContent='Entfernen';x.setAttribute('aria-label',name+' entfernen');x.onclick=del;d.append(t,x);return d};
-  $('own').replaceChildren(...yts.map(y=>{const d=item('YouTube: '+y.name,()=>{if(editing===y)ytForm(null);yts=yts.filter(z=>z!==y);store('yts',yts);for(const q of progs)if(q.music==='yt:'+y.id)delete q.music;store('progs',progs);drawMusic();store('opt',opt)}),b=document.createElement('button'),a=document.createElement('a');d.className='line yt';
+  $('own').replaceChildren(...yts.map(y=>{const d=item('YouTube: '+y.name,()=>{if(editing===y)ytForm(null);yts=yts.filter(z=>z!==y);store('yts',yts);for(const q of progs)if(q.music==='yt:'+y.id)delete q.music;if(sel.mu==='yt:'+y.id)delete sel.mu;store('progs',progs);drawMusic();store('opt',opt)}),b=document.createElement('button'),a=document.createElement('a');d.className='line yt';
       b.textContent='Bearbeiten';b.setAttribute('aria-label',y.name+' bearbeiten');b.onclick=()=>ytForm(y);a.textContent='Lieder ändern';a.href=ytLink(y);a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Lieder von '+y.name+' bei YouTube ändern');d.lastChild.before(b,a);return d}),
     ...own.map(o=>item(o.name,async()=>{endTrial();try{await db('readwrite',s=>s.delete(o.id));own=own.filter(y=>y!==o);drawMusic();store('opt',opt)}catch{$('mmsg').textContent='Das Entfernen hat nicht geklappt.'}})))}
 let ready=false;
@@ -375,11 +399,11 @@ function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML
 function jump(i){if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
 function finish(){run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
 function toggle(){audio();if(run.wait){if(ypReady&&ypCue!=='läuft'&&ypSrc===opt.src)ytPlay();return begin()}if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());if(!opt.src||run.nomusic)wake(false)}show()}
-$('go').onclick=()=>{document.activeElement?.blur();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
+$('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
 $('pause').onclick=toggle;$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
 $('back').onclick=()=>{const gone=run.plan[run.i].s*1000-(run.left??run.end-Date.now());jump(gone<2000?Math.max(0,run.i-1):run.i)};
-$('end').onclick=()=>{run=null;if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw()};
+$('end').onclick=()=>{run=null;if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(!run||run.wait||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&!run.wait&&run.plan[run.i]&&(run.left==null||opt.src&&!run.nomusic)){audio();loop();musicSync();wake(true)}});
 
@@ -393,8 +417,10 @@ if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;draw();drawMusic();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic();offer()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
-const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run}));
+function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;
+  if(d?.sel)sel=d.sel;if(!sel||(sel.m==='view'||sel.m==='edit')&&!cur()){const q=progs.find(p=>F.every(f=>p.cfg[f[0]]===cfg[f[0]])&&p.cfg.order===cfg.order&&p.cfg.extra===cfg.extra);sel=q?{m:'view',n:q.name,mu:q.music,d:q.name}:{m:'free',d:''}}
+  if(sel.m==='view'){cfg=structuredClone(cur().cfg);sel.mu=cur().music}drawMusic();draw();db('readonly',s=>s.getAll()).then(a=>{own=a.sort((x,y)=>x.id<y.id?-1:1)}).catch(()=>{}).finally(()=>{ready=true;drawMusic();offer()});if(d?.run){run=d.run;if(run.wait){run=null;return}if(isYt())run.nomusic=true;open();if(run.left==null&&run.plan[run.i])wake(true)}}
+const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run,sel}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script></body></html>
