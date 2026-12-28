@@ -25,15 +25,13 @@ button{min-height:48px;border:0;border-radius:10px;padding:0 18px;background:var
 :focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:34px}h2{font-size:26px;margin-bottom:10px}
-header{background:var(--work);color:#1b0a02;padding:22px max(5vw,16px) 24px}
-header .num{font-size:clamp(72px,20vw,132px);font-variant-numeric:tabular-nums;line-height:.95}
-header p{margin:4px 0 16px}
+header{background:var(--work);color:#1b0a02;padding:16px max(5vw,16px) 18px}
+header p{margin:4px 0 0}
 .strip{display:flex;height:26px;border-radius:6px;overflow:hidden;background:#0002}
 .strip i{display:block;box-shadow:inset -1px 0 #0005}
 .work{background:var(--work)}.rest{background:var(--rest)}.big{background:var(--big)}.prep{background:var(--prep)}
-header .work{background:#fff}
 main{padding:24px max(5vw,16px) 120px;display:grid;gap:34px;max-width:1240px;margin:auto}
-@media(min-width:860px){main{grid-template-columns:3fr 2fr}header .num{font-size:104px}}
+@media(min-width:860px){main{grid-template-columns:3fr 2fr}}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 48px 78px 48px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft)}
 .row input{width:100%;height:48px;text-align:center;border:0;background:none;font:700 28px "Barlow Condensed","Arial Narrow",sans-serif}
 .row button{padding:0;font-size:24px}
@@ -72,7 +70,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 @media(max-height:480px){#run{padding-block:8px;gap:4px}#run h1{font-size:30px}#what{font-size:18px}#clock,#clock.long{font-size:min(44cqh,36cqw)}.ctl button,#end{min-height:48px;font-size:18px}.ctl #pause{font-size:20px}#next{font-size:16px}}
 </style></head><body>
 <div id="setup">
-<header><h1>Intervalltimer</h1><div class="num" id="total"></div><p id="sum"></p><div class="strip" id="prev" aria-hidden="true"></div></header>
+<header><h1>Intervalltimer</h1><p>Dieses Training dauert <b id="total"></b></p></header>
 <div id="offer" hidden><p id="offert"></p><div class="line"><button id="offery">Übernehmen</button><button id="offern">Nein danke</button></div></div>
 <nav id="favs" aria-label="Favoriten" hidden></nav>
 <main>
@@ -129,6 +127,7 @@ const store=(k,v)=>{try{localStorage.setItem('itimer.'+k,JSON.stringify(v));retu
 // Ältere Fassung hatte immer zwei Pausen, im Zirkel mit vertauschter Bedeutung
 const upgrade=(c,keep)=>{if(!('extra'in c)&&c.work){if(c.order==='circuit')[c.rest,c.exRest]=[c.exRest,c.rest];c.extra=keep&&c.rest!==c.exRest}return c};
 let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,fav:p.fav??!START.some(x=>x.name===p.name),cfg:upgrade(p.cfg,true)})),opt={sound:true,awake:true,src:'',inrest:'duck',vol:70,mix:true,...load('opt',{})};
+const words=s=>[s>=60&&Math.floor(s/60)+' Min.',s%60&&s%60+' Sek.'].filter(Boolean).join(' ')||'0 Sek.';
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const parse=t=>{const m=t.trim().match(/^(\d+)(?::(\d{1,2}))?$/);return m?(m[2]!==undefined?m[1]*60+ +m[2]:+m[1]):NaN};
 
@@ -155,9 +154,7 @@ function draw(){
   $('f-exRest').parentElement.hidden=!ext;$('h-exRest').textContent=circ?'nach jeder Runde':'nach jeder Übung';
   $('extrabox').hidden=!many;$('extra').checked=cfg.extra;$('extral').textContent=circ?'Nach jeder Runde länger pausieren':'Nach jeder Übung länger pausieren';$('h-sets').textContent=circ?'Runden durch den Zirkel':'pro Übung';
   $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;
-  const p=build(cfg);$('total').textContent=fmt(p.reduce((a,x)=>a+x.s,0));
-  const W=cfg.sets*cfg.ex;$('sum').textContent=`Gesamtdauer, davon ${fmt(W*cfg.work)} Training in ${W} ${W===1?'Satz':'Sätzen'}`;
-  $('prev').innerHTML=bars(p);
+  const p=build(cfg);$('total').textContent=words(p.reduce((a,x)=>a+x.s,0));
   if($('names').children.length!==cfg.ex)$('names').innerHTML=Array.from({length:cfg.ex},(_,i)=>`<input class="field" id="n-${i}" data-i="${i}" maxlength="40" placeholder="Übung ${i+1}" aria-label="Name von Übung ${i+1}">`).join('');
   for(const e of $('names').children)if(e!==document.activeElement)e.value=cfg.names[e.dataset.i]||'';
   drawFavs();store('cfg',cfg);
