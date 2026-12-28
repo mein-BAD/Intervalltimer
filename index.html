@@ -42,7 +42,7 @@ svg.star{width:24px;height:24px;flex:none;fill:none;stroke:var(--mute);stroke-wi
 #progs .line{margin-top:8px}#progs .line>:first-child{flex:none;width:48px;padding:0;display:grid;place-items:center;background:none}#progs .line>:last-child{flex:1;text-align:left;padding:8px 16px;overflow-wrap:anywhere}
 button[aria-pressed=true]:not([aria-label]){background:var(--work);color:#1b0a02}button[aria-pressed=true]:not([aria-label]) small{color:inherit}
 .two>*{flex:1;padding-block:8px}
-#panel{padding-top:22px;border-top:3px solid var(--work);scroll-margin-top:0}#panel h2{font-size:32px;margin:0;outline:0;overflow-wrap:anywhere}#panel p{margin:4px 0 12px}#msg:not(:empty){margin-bottom:12px;font-size:16px;color:inherit}
+#panel{scroll-margin-top:12px}#head{background:var(--work);color:#1b0a02;border-radius:14px;padding:16px 18px;margin-bottom:12px}#head small{color:inherit}#panel h2{font-size:32px;margin:0;outline:0;overflow-wrap:anywhere}#panel p{margin:4px 0 0}#msg:not(:empty){margin-bottom:12px;font-size:16px;color:inherit}
 #tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#tiles button{text-align:left;padding:10px 14px;min-height:76px;font-size:20px;line-height:1.25;overflow-wrap:anywhere}#tiles small:first-child{font-size:15px}#tiles .wide{grid-column:1/-1}
 #del,#cancel{width:100%}
 #sheet{width:min(100%,620px);max-width:none;max-height:90vh;max-height:90dvh;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}#sheet::backdrop{background:#0009}
@@ -83,7 +83,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <section id="choose"><h2>Training auswählen</h2><div id="progs"></div>
 <div class="line two"><button id="new">Neues Programm<small>einstellen und speichern</small></button><button id="free">Freies Training<small>nur einstellen, nicht speichern</small></button></div>
 <small id="pmsg" role="status" style="margin-top:8px"></small></section>
-<section id="panel"><small id="kind"></small><h2 id="title" tabindex="-1"></h2><p>Dauer insgesamt: <b id="total"></b></p>
+<section id="panel"><div id="head"><small id="kind"></small><h2 id="title" tabindex="-1"></h2><p>Dauer insgesamt: <b id="total"></b></p></div>
 <small id="msg" role="status"></small>
 <div id="namebox"><label for="pname">Name</label><input class="field" id="pname" maxlength="40" autocomplete="off" placeholder="Zum Beispiel Beintag"></div>
 <div id="tiles"></div>
