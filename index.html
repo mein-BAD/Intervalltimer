@@ -215,7 +215,7 @@ function drawPanel(){store('sel',sel);const p=cur(),ed=drafting(),c=cfg,circ=c.o
   if($('pname')!==document.activeElement)$('pname').value=sel.d;
   const names=c.names.slice(0,c.ex).filter(Boolean).join(', '),many=circ?c.sets>1:c.ex>1;TILES.sets=circ?'Runden':'Sätze';
   const V={prep:[c.prep?words(c.prep):'Keine'],work:[words(c.work)],rest:[c.rest?words(c.rest):'Keine',c.extra&&many&&`${circ?'nach jeder Runde':'nach jeder Übung'} ${words(c.exRest)}`],sets:[c.sets],ex:[c.ex,names],order:c.ex>1&&[circ?'Zirkel':'Übung für Übung'],music:[srcName(opt.src),opt.src&&(opt.mix?'zufällige Reihenfolge':'normale Reihenfolge')],name:sel.m==='view'&&[sel.n]};
-  $('tiles').replaceChildren(...Object.keys(V).filter(k=>V[k]).map(k=>{const b=document.createElement('button'),l=document.createElement('small');b.dataset.t=k;l.textContent=TILES[k];b.append(l,V[k][0]);
+  $('tiles').replaceChildren(...['work','prep','rest','sets','ex','order','music','name'].filter(k=>V[k]).map(k=>{const b=document.createElement('button'),l=document.createElement('small');b.dataset.t=k;l.textContent=TILES[k];b.append(l,V[k][0]);
     if(V[k][1]){const x=document.createElement('small');x.textContent=V[k][1];b.append(x)}b.className=k==='music'||k==='name'?'wide':'';b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openSheet(k);return b}));
   $('new').setAttribute('aria-pressed',ed);$('free').setAttribute('aria-pressed',sel.m==='free');
   for(const d of $('progs').children)d.lastChild.setAttribute('aria-pressed',!!p&&d.lastChild.dataset.n===p.name)}
