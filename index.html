@@ -48,6 +48,7 @@ button[aria-pressed=true]:not([aria-label]){background:var(--work);color:#1b0a02
 #del,#cancel{width:100%}
 #sheet{width:min(100%,620px);max-width:none;max-height:90vh;max-height:90dvh;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}#sheet::backdrop{background:#0009}
 #sheet h2{outline:0;font-size:30px}#sheet h3{margin:22px 0 0;font-size:17px;border-top:1px solid var(--soft);padding-top:16px}#sheet label:not(.check):not(.row label){display:block;margin-top:12px}#sheet p{margin:12px 0 0}#sheet .row{border:0}#sheet summary{min-height:44px;cursor:pointer;padding-top:10px}#sheet details{margin-top:8px}
+#logsum{margin:0}#log .line{align-items:center;margin:0;padding:10px 0;border-bottom:1px solid var(--soft)}#log b{overflow-wrap:anywhere}#log button{flex:none;padding:0 12px;font-size:15px}#logall{width:100%;margin-top:12px}
 #srcnote:not(:empty),#mmsg:not(:empty){margin-top:8px}#add{width:100%;margin-top:8px}
 #dmsg:not(:empty){font-size:16px;color:inherit;margin-top:12px}
 #sbar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 max(16px,env(safe-area-inset-bottom));margin-top:8px}#sbar button{min-height:60px;font-size:20px}#ok{background:var(--ink);color:var(--bg)}
@@ -70,7 +71,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 #what{font-size:clamp(20px,5vw,30px);font-weight:600}
 #run .strip{height:14px;background:#0003}#run .strip i{background:currentColor;opacity:.3}#run .strip i.past{opacity:1}
 .ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
-.ctl button{padding:0 6px}.ctl button,#end{background:#0003;color:inherit;min-height:64px}
+.ctl button{padding:0 6px}.ctl button,#end{background:#0003;color:inherit;min-height:64px}#drop{background:none;border:2px solid #fff6;color:inherit;min-height:56px}#run.done #end{background:#fff;color:#1b1511}
 .ctl #pause{background:#1b0a02;color:#fff;font-size:20px}
 @media(min-width:700px){body{font-size:18px}small{font-size:15px}
 .row{grid-template-columns:minmax(0,1fr) 60px 92px 60px}.row button{min-height:56px;font-size:28px}.row input{height:56px;font-size:34px}
@@ -90,7 +91,8 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <div id="namebox"><label for="pname">Name</label><input class="field" id="pname" maxlength="40" autocomplete="off" placeholder="Zum Beispiel Beintag"></div>
 <div id="tiles"></div>
 <button id="del">Programm löschen</button><button id="cancel">Abbrechen</button></section>
-<section id="more"><h2>Allgemein</h2>
+<section id="more"><h2>Trainingsverlauf</h2><p id="logsum"></p><div id="log"></div><button id="logall">Alle anzeigen</button>
+<h2 style="margin-top:34px">Allgemein</h2>
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
 <label class="check"><input type="checkbox" id="bg"><span>Bei geschlossener App weiterlaufen<small>Mit eigener Musik oder ohne Musik. Musik aus anderen Apps hält dann an.</small></span></label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
@@ -107,6 +109,7 @@ body.yt{display:flex;flex-direction:column}body.yt #run{flex:1;height:auto}
 <div id="run" hidden><h1 id="phase" role="status"></h1><div id="what"></div><div class="num" id="clock"></div><div id="next"></div>
 <button id="song" hidden></button><div id="wakemsg"></div><div class="strip" id="prog" aria-hidden="true"></div>
 <div class="ctl"><button id="back">Zurück</button><button id="pause">Pause</button><button id="skip">Weiter</button></div>
+<button id="drop" hidden>War nur ein Probelauf, Eintrag löschen</button>
 <button id="end" hidden>Training beenden</button></div>
 <dialog id="sheet" aria-labelledby="stitle"><h2 id="stitle" tabindex="-1" autofocus></h2>
 <div id="rows"></div>
@@ -433,6 +436,23 @@ async function wake(on){$('wakemsg').textContent='';
 
 // Ablauf. run.end = Zeitpunkt, an dem die Phase endet; run.left = Rest in ms, wenn pausiert
 let run=null,tick,last;
+// Verlauf: run.did merkt sich je Phase die wirklich gelaufenen Sekunden, übersprungene Zeit und selbst gedrückte Pausen zählen nicht
+let logs=load('log',[]),logAll=false;
+const did=(i,sec)=>{run.did??={};run.did[i]=Math.max(run.did[i]??0,Math.round(sec))};
+const didNow=()=>{const x=run.plan[run.i];if(x)did(run.i,x.s-Math.max(0,run.left??run.end-Date.now())/1000)};
+const tally=()=>{const e=Object.entries(run.did??{}),w=e.filter(([i,q])=>run.plan[i].t==='work'&&q>=Math.min(3,run.plan[i].s));return{sets:w.length,work:w.reduce((a,[,q])=>a+q,0),all:e.reduce((a,[,q])=>a+q,0)}};
+// Abgebrochene Trainings zählen ab dem ersten vollständigen Satz
+function logRun(done){if(!run||run.logged)return;const t=tally(),full=Object.entries(run.did??{}).some(([i,q])=>run.plan[i].t==='work'&&q>=run.plan[i].s);if(!t.sets||!done&&!full)return;
+  run.logged=run.at??=Date.now();logs.unshift({at:run.at??Date.now(),name:run.name??'Freies Training',...t,plan:run.plan.filter(x=>x.t==='work').length});logs.length=Math.min(logs.length,2000);run.saved=store('log',logs);drawLog()}
+function drawLog(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);const wk=logs.filter(x=>x.at>=d.getTime());
+  $('logsum').textContent=!logs.length?'Hier erscheinen deine Trainings mit Datum und Trainingszeit.':`Diese Woche: ${wk.length} ${wk.length===1?'Training':'Trainings'}${wk.length?', '+words(wk.reduce((a,x)=>a+x.work,0))+' Trainingszeit':''}`;
+  $('logall').hidden=logs.length<=5;$('logall').textContent=logAll?'Weniger anzeigen':`Alle ${logs.length} anzeigen`;
+  $('log').replaceChildren(...logs.slice(0,logAll?logs.length:5).map(x=>{const l=document.createElement('div'),t=document.createElement('div'),b=document.createElement('b'),n=document.createElement('small'),m=document.createElement('small'),k=document.createElement('button'),day=new Date(x.at);l.className='line';
+    n.textContent=day.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})+', '+day.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';b.textContent=x.name;
+    m.textContent=`Trainingszeit ${words(x.work)}, mit Pausen ${words(x.all)}, ${x.sets} von ${x.plan} Sätzen`;t.append(n,b,m);
+    k.textContent='Löschen';k.setAttribute('aria-label',`${x.name} vom ${n.textContent} löschen`);k.onclick=()=>{if(k.dataset.sure){logs=logs.filter(y=>y!==x);store('log',logs);drawLog()}else{k.dataset.sure=1;k.textContent='Wirklich?';setTimeout(()=>{delete k.dataset.sure;k.textContent='Löschen'},3000)}};l.append(t,k);return l}))}
+$('drop').onclick=()=>{logs=logs.filter(x=>x.at!==run.at);store('log',logs);drawLog();run.saved=false;show();$('next').textContent='Der Eintrag ist gelöscht.'};
+$('logall').onclick=()=>{logAll=!logAll;drawLog()};
 function phase(i,end){run.i=i;run.end=end;last=null;show()}
 // Laufendes Training sichern: Räumt das Handy die App im Hintergrund weg, geht es beim Öffnen an der richtigen Stelle weiter
 const keep=()=>store('run',run&&!run.wait&&run.plan[run.i]?run:null);
@@ -441,9 +461,9 @@ function show(){keep();
   const info=y=>`${exName(c,y.e)}, ${circ?'Runde':'Satz'} ${y.n} von ${c.sets}`;
   $('run').className=x?x.t:'done';$('phase').textContent=x?LABEL[x.t]:'Geschafft!';
   $('what').textContent=!x?'':x.t==='work'?info(x):'Gleich: '+info(nx);
-  $('next').textContent=!x?`${c.sets*c.ex} Sätze, ${fmt(c.sets*c.ex*c.work)} Trainingszeit geplant`:x.t!=='work'?'':p[run.i+1]?`Danach ${fmt(p[run.i+1].s)} ${p[run.i+1].t==='work'?'Training':'Pause'}`:'Letzter Satz';
+  $('next').textContent=!x?(q=>`${q.sets} ${q.sets===1?'Satz':'Sätze'}, ${words(q.work)} Trainingszeit${run.saved?'. Im Verlauf gespeichert.':''}`)(tally()):x.t!=='work'?'':p[run.i+1]?`Danach ${fmt(p[run.i+1].s)} ${p[run.i+1].t==='work'?'Training':'Pause'}`:'Letzter Satz';
   [...$('prog').children].forEach((e,j)=>e.className=j<=run.i?'past':'');
-  document.querySelector('.ctl').hidden=!x;$('end').hidden=!!x&&run.left==null;$('end').textContent=x?'Training beenden':'Zurück zu den Einstellungen';
+  document.querySelector('.ctl').hidden=!x;$('end').hidden=!!x&&run.left==null;$('drop').hidden=!!x||!run.saved;$('end').textContent=x?'Training beenden':'Zurück zu den Einstellungen';
   $('pause').textContent=run.left!=null?'Fortsetzen':'Pause';face();musicSync();
   sigSync();media();
   $('back').style.visibility=$('skip').style.visibility=run.wait?'hidden':'';if(run.wait){$('phase').textContent='Musik startet';$('what').textContent='';$('pause').textContent='Starten';$('next').textContent=''}}
@@ -452,19 +472,19 @@ function face(){const x=run.plan[run.i],s=x?Math.max(0,Math.ceil((run.left??run.
 function loop(){
   if(!run||run.left!=null||!run.plan[run.i])return;
   let i=run.i,end=run.end;const now=Date.now();
-  while(i<run.plan.length&&end<=now){i++;if(run.plan[i])end+=run.plan[i].s*1000}
-  if(i!==run.i){phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
+  while(i<run.plan.length&&end<=now){did(i,run.plan[i].s);i++;if(run.plan[i])end+=run.plan[i].s*1000}
+  if(i!==run.i){if(!run.plan[i])logRun(true);phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
   sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);last=s}}
 function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.classList.remove('yt')}
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();scrollTo(0,0)}
-function jump(i){if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
-function finish(){run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
+function jump(i){didNow();if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
+function finish(){logRun(true);run.left=null;phase(run.plan.length,0);signal('done');clearInterval(tick);wake(false)}
 function toggle(){audio();if(run.wait){if(ypReady&&ypCue!=='läuft'&&ypSrc===opt.src)ytPlay();return begin()}if(run.left!=null){run.end=Date.now()+run.left;run.left=null;wake(true)}else{run.left=Math.max(0,run.end-Date.now());if(!opt.src||run.nomusic)wake(false)}show()}
-$('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();sigStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
+$('go').onclick=()=>{document.activeElement?.blur();if(drafting())return save();audio();musicStart();run={cfg:structuredClone(cfg),plan:build(cfg),i:0,left:null,at:Date.now(),name:sel.n};run.end=Date.now()+run.plan[0].s*1000;if(isYt()){run.wait=true;run.left=run.plan[0].s*1000}open();if(run.wait)return ytStart();sigStart();setTimeout(()=>run&&signal(run.plan[0].t),60);wake(true)};
 $('pause').onclick=()=>{run.quiet=false;toggle()};$('skip').onclick=()=>jump(run.i+1);
 // Zurück: erst zum Anfang der Phase, in den ersten 2 Sekunden zur vorigen
 $('back').onclick=()=>{const gone=run.plan[run.i].s*1000-(run.left??run.end-Date.now());jump(gone<2000?Math.max(0,run.i-1):run.i)};
-$('end').onclick=()=>{run=null;keep();sigStop();if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
+$('end').onclick=()=>{if(run.plan[run.i]&&!run.wait){didNow();logRun(false)}run=null;keep();sigStop();if(ypReady)yp.pauseVideo();closeYt();job++;level(0,.3);clearInterval(tick);wake(false);$('run').hidden=true;$('setup').hidden=false;draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(!run||run.wait||!run.plan[run.i]||e.target.closest('button,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('back').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&!run.wait&&run.plan[run.i]&&(run.left==null||opt.src&&!run.nomusic)){audio();loop();musicSync();wake(true)}});
 
@@ -478,7 +498,7 @@ if(self===top&&'serviceWorker'in navigator&&location.protocol!=='file:'){
     addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 }
 
-function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;opt.baseMix??=opt.mix;
+function boot(d){drawLog();if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;opt.baseMix??=opt.mix;
   // Ältere Fassung: Programme ohne eigene Musik folgten einer gemeinsamen Auswahl, die gibt es nicht mehr
   for(const p of progs){p.music??=opt.base;p.mix??=opt.baseMix}store('progs',progs);
   if(d?.sel)sel=d.sel;if(sel?.m==='edit')sel.m='view';if(!sel||sel.m==='view'&&!cur()){const q=progs.find(p=>F.every(f=>p.cfg[f[0]]===cfg[f[0]])&&p.cfg.order===cfg.order&&p.cfg.extra===cfg.extra);sel=q?{m:'view',n:q.name}:{m:'free',d:''}}
@@ -487,7 +507,7 @@ function boot(d){if(d?.cfg)cfg={...BASE,...upgrade(d.cfg)};opt.base??=opt.src;op
     if(rest>-600000){run=old;const src=opt.src;if(isYt()&&!run.nomusic){$('ytbox').hidden=false;document.body.classList.add('yt')}open();loop();if(run.left==null&&run.plan[run.i])wake(true);
       // Nach dem Neustart erlaubt der Browser Musik erst wieder beim ersten Tippen
       addEventListener('click',()=>{if(!run?.plan[run.i])return;audio();if(!isYt()){musicStart();sigStart()}musicSync()},{once:true})}
-    else store('run',null)}}
+    else{run=old;for(let i=old.i;i<old.plan.length;i++)did(i,old.plan[i].s);logRun(true);run=null;store('run',null)}}}
 const hot=window.claude?.hot;hot?.snapshot(()=>({cfg,run,sel}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
