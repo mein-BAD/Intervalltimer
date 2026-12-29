@@ -18,3 +18,5 @@ Alte Icon-Dateien (`icons/180.png`, `icons/stoppuhr-*.png`) nicht löschen: Ger�
 Schrift Barlow: [SIL Open Font License](fonts/LICENSE.txt).
 
 Programme, Playlists und Trainingsverlauf liegen nur auf dem Gerät. Unter „Sicherung“ lassen sie sich als Datei speichern und wieder laden.
+
+Große Ansicht: Auf PC, Tablet quer und Fernseher läuft das YouTube-Video groß, das Training steht als Spalte daneben. Tasten: Leertaste, OK oder Play/Pause hält an, links und rechts springt, hoch und runter wählt Knöpfe.
