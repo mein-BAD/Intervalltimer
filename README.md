@@ -16,3 +16,5 @@ Für eine neue Version die Nummer `V` in `sw.js` erhöhen, sonst behalten die Ge
 Alte Icon-Dateien (`icons/180.png`, `icons/stoppuhr-*.png`) nicht löschen: Geräte mit einer älteren gespeicherten Seite fragen sie noch ab.
 
 Schrift Barlow: [SIL Open Font License](fonts/LICENSE.txt).
+
+Programme, Playlists und Trainingsverlauf liegen nur auf dem Gerät. Unter „Sicherung“ lassen sie sich als Datei speichern und wieder laden.
