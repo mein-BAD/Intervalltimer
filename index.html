@@ -112,6 +112,7 @@ body.yt #run:has(#mixrun:not([hidden])) :is(#song,#wakemsg,.strip,#next){display
 <button id="test">Signaltöne anhören</button>
 <h2 style="margin-top:34px">Allgemein</h2>
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
+<label class="check"><input type="checkbox" id="minute"><span>Ton nach jeder Trainingsminute<small>Zwei kurze Töne, nur während der Trainingszeit.</small></span></label>
 <label class="check"><input type="checkbox" id="bg"><span>Bei geschlossener App weiterlaufen<small>Mit eigener Musik oder ohne Musik. Musik aus anderen Apps hält dann an.</small></span></label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
 <details style="margin-top:22px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
@@ -168,7 +169,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('itimer.'+k))??d}c
 const store=(k,v)=>{try{localStorage.setItem('itimer.'+k,JSON.stringify(v));return true}catch{return false}};
 // Ältere Fassung hatte immer zwei Pausen, im Zirkel mit vertauschter Bedeutung
 const upgrade=(c,keep)=>{if(!('extra'in c)&&c.work){if(c.order==='circuit')[c.rest,c.exRest]=[c.exRest,c.rest];c.extra=keep&&c.rest!==c.exRest}return c};
-let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,bg:true,awake:true,src:'',inrest:'duck',vol:70,sig:50,mix:true,...load('opt',{})};
+let cfg={...BASE,...upgrade(load('cfg',{}))},progs=load('progs',START).map(p=>({...p,cfg:upgrade(p.cfg,true)})),opt={sound:true,minute:true,bg:true,awake:true,src:'',inrest:'duck',vol:70,sig:50,mix:true,...load('opt',{})};
 const words=s=>[s>=60&&Math.floor(s/60)+' Min.',s%60&&s%60+' Sek.'].filter(Boolean).join(' ')||'0 Sek.';
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const parse=t=>{const m=t.trim().match(/^(\d+)(?::(\d{1,2}))?$/);return m?(m[2]!==undefined?m[1]*60+ +m[2]:+m[1]):NaN};
@@ -197,7 +198,7 @@ function draw(){
   $('h-rest').textContent=ext||cfg.ex===1?(circ?'zwischen den Übungen':'zwischen den Sätzen'):'zwischen Sätzen und Übungen';
   $('f-exRest').parentElement.hidden=!ext||open_!=='rest';$('h-exRest').textContent=circ?'nach jeder Runde':'nach jeder Übung';
   $('extrabox').hidden=!many;$('extra').checked=cfg.extra;$('extral').textContent=circ?'Nach jeder Runde länger pausieren':'Nach jeder Übung länger pausieren';$('h-sets').textContent=circ?'durch den Zirkel':'pro Übung';$('h-sets').previousSibling.data=circ?'Runden':'Sätze';
-  $('order').value=cfg.order;$('sound').checked=opt.sound;$('awake').checked=opt.awake;$('bg').checked=opt.bg;
+  $('order').value=cfg.order;$('sound').checked=opt.sound;$('minute').checked=opt.minute;$('awake').checked=opt.awake;$('bg').checked=opt.bg;
   $('total').textContent=words(length(cfg));
   if($('names').children.length!==cfg.ex)$('names').innerHTML=Array.from({length:cfg.ex},(_,i)=>`<input class="field" id="n-${i}" data-i="${i}" maxlength="40" placeholder="Übung ${i+1}" aria-label="Name von Übung ${i+1}">`).join('');
   for(const e of $('names').children)if(e!==document.activeElement)e.value=cfg.names[e.dataset.i]||'';
@@ -213,7 +214,7 @@ for(const [k,,,,,,t] of F){const i=$('f-'+k);i.onfocus=()=>i.select();i.onchange
 $('extra').onchange=e=>{cfg.extra=e.target.checked;draw()};
 $('order').onchange=e=>{cfg.order=e.target.value;draw()};
 $('names').oninput=e=>{cfg.names[e.target.dataset.i]=e.target.value.trim();draw()};
-for(const k of['sound','awake','bg'])$(k).onchange=e=>{opt[k]=e.target.checked;store('opt',opt)};
+for(const k of['sound','minute','awake','bg'])$(k).onchange=e=>{opt[k]=e.target.checked;store('opt',opt)};
 
 // Programme
 const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
@@ -310,6 +311,8 @@ let ac;
 function audio(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
 function beep(f,d=.13,at=0){if(!opt.sound||sigOn()||!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp(),t+.01);g.gain.setValueAtTime(amp(),t+d-.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+// Minutenton: nach jeder vollen Minute einer Trainingszeit, nicht kurz vor dem Ende, dort zählt schon der Countdown
+const minuteAt=(x,gone)=>opt.minute&&x.t==='work'&&gone>0&&gone%60===0&&x.s-gone>4;
 const signal=t=>t==='work'?beep(1320,.55):t==='done'?[0,.25,.5].forEach(a=>beep(1320,.2,a)):beep(520,.45);
 // Tonspur: alle Signale des Trainings als eine Audiodatei. Sie läuft bei geschlossener App weiter und hält dort auch den Ablauf wach.
 // Nicht bei YouTube (stoppt im Hintergrund ohnehin) und ohne Musik nur auf Wunsch, weil sie Musik aus anderen Apps anhält.
@@ -318,7 +321,7 @@ const total=p=>p.reduce((a,x)=>a+x.s,0);
 function track(p){const T=total(p),n=Math.ceil((T+1)*RATE),A=Math.max(2,127*amp()),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());
   w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,RATE,true);d.setUint32(28,RATE,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
   const tone=(at,f,len)=>{const a=44+Math.round(at*RATE),m=Math.round(len*RATE);for(let i=0;i<m&&a+i<b.length;i++)b[a+i]=128+Math.round((Math.floor(i*f*2/RATE)%2?-1:1)*A*Math.min(1,i/80,(m-i)/240))};
-  if(opt.sound){let at=0;for(const x of p){x.t==='work'?tone(at,1320,.55):tone(at,520,.45);at+=x.s;for(const k of[3,2,1])if(x.s>k)tone(at-k,880,.13)}for(const k of[0,.25,.5])tone(T+k,1320,.2)}
+  if(opt.sound){let at=0;for(const x of p){x.t==='work'?tone(at,1320,.55):tone(at,520,.45);for(let g=60;g<x.s;g+=60)if(minuteAt(x,g)){tone(at+g,1040,.1);tone(at+g+.17,1040,.1)}at+=x.s;for(const k of[3,2,1])if(x.s>k)tone(at-k,880,.13)}for(const k of[0,.25,.5])tone(T+k,1320,.2)}
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 const sigOn=()=>!!run&&!!sigUrl&&!sig.paused;
 function sigStop(){sig.pause();if(sigUrl){sig.removeAttribute('src');URL.revokeObjectURL(sigUrl);sigUrl=null}}
@@ -527,7 +530,7 @@ function loop(){
   let i=run.i,end=run.end;const now=Date.now();
   while(i<run.plan.length&&end<=now){did(i,run.plan[i].s);i++;if(run.plan[i])end+=run.plan[i].s*1000}
   if(i!==run.i){if(!run.plan[i])logRun(true);phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
-  sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);last=s}}
+  sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);const x=run.plan[run.i];if(last!==null&&minuteAt(x,x.s-s)){beep(1040,.1);beep(1040,.1,.17)}last=s}}
 function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.classList.remove('yt')}
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();$('side').hidden=!isYt()||run.nomusic;guard();scrollTo(0,0)}
 function jump(i){didNow();if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
