@@ -112,7 +112,7 @@ body.yt #run:has(#mixrun:not([hidden])) :is(#song,#wakemsg,.strip,#next){display
 <button id="test">Signaltöne anhören</button>
 <h2 style="margin-top:34px">Allgemein</h2>
 <label class="check"><input type="checkbox" id="sound">Signaltöne</label>
-<label class="check"><input type="checkbox" id="minute"><span>Ton nach jeder Trainingsminute<small>Zwei kurze Töne, nur während der Trainingszeit.</small></span></label>
+<label class="check"><input type="checkbox" id="minute"><span>Stimme sagt die Zeit an<small>„Eine Minute“, „Zwei Minuten“ und nach jedem Satz „Fertig“, ganz am Schluss „Ende“.</small></span></label>
 <label class="check"><input type="checkbox" id="bg"><span>Bei geschlossener App weiterlaufen<small>Mit eigener Musik oder ohne Musik. Musik aus anderen Apps hält dann an.</small></span></label>
 <label class="check"><input type="checkbox" id="awake">Bildschirm beim Training anlassen</label>
 <details style="margin-top:22px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Auf ein anderes Gerät übertragen</summary>
@@ -313,15 +313,21 @@ function beep(f,d=.13,at=0){if(!opt.sound||sigOn()||!ac||ac.state!=='running')re
   o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp(),t+.01);g.gain.setValueAtTime(amp(),t+d-.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 // Minutenton: nach jeder vollen Minute einer Trainingszeit, nicht kurz vor dem Ende, dort zählt schon der Countdown
 const minuteAt=(x,gone)=>opt.minute&&x.t==='work'&&gone>0&&gone%60===0&&x.s-gone>4;
-const signal=t=>t==='work'?beep(1320,.55):t==='done'?[0,.25,.5].forEach(a=>beep(1320,.2,a)):beep(520,.45);
+// Stimme: stimme.bin enthält alle Ansagen (16 kHz, 8 Bit): 0 Fertig, 1 Ende, ab 2 die Minuten 1 bis 59. Fehlt sie, bleiben die Töne
+let voice=null;const FERTIG=0,ENDE=1,spoken=()=>opt.minute&&voice;
+fetch('stimme.bin').then(q=>q.ok?q.arrayBuffer():null).then(b=>{if(!b)return;const d=new DataView(b),n=d.getUint32(0,true),v=[];let at=4+4*n;for(let i=0;i<n;i++){const l=d.getUint32(4+4*i,true);v.push(new Uint8Array(b,at,l));at+=l}voice=v}).catch(()=>{});
+const loud=v=>{const x=v*Math.min(1.8,3*amp()),a=Math.abs(x);return a>.7?Math.sign(x)*(.7+.28*Math.tanh((a-.7)/.28)):x};
+function say(i,at=0){if(!opt.sound||sigOn()||!ac||ac.state!=='running'||!voice?.[i])return;const v=voice[i],b=ac.createBuffer(1,v.length,16000),o=b.getChannelData(0),n=ac.createBufferSource();for(let k=0;k<v.length;k++)o[k]=loud((v[k]-128)/127);n.buffer=b;n.connect(ac.destination);n.start(ac.currentTime+at)}
+const signal=t=>{if(t==='work')beep(1320,.55);else if(t==='done'){[0,.25,.5].forEach(a=>beep(1320,.2,a));if(spoken())say(ENDE,.8)}else if(t!=='prep'&&spoken())say(FERTIG);else beep(520,.45)};
 // Tonspur: alle Signale des Trainings als eine Audiodatei. Sie läuft bei geschlossener App weiter und hält dort auch den Ablauf wach.
 // Nicht bei YouTube (stoppt im Hintergrund ohnehin) und ohne Musik nur auf Wunsch, weil sie Musik aus anderen Apps anhält.
-const sig=new Audio(),RATE=8000;let sigUrl,sigSeek=0;
+const sig=new Audio();let sigUrl,sigSeek=0;
 const total=p=>p.reduce((a,x)=>a+x.s,0);
-function track(p){const T=total(p),n=Math.ceil((T+1)*RATE),A=Math.max(2,127*amp()),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());
+function track(p){const T=total(p),RATE=T<=5400?16000:8000,n=Math.ceil((T+1.6)*RATE),A=Math.max(2,127*amp()),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt());
   w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,RATE,true);d.setUint32(28,RATE,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
   const tone=(at,f,len)=>{const a=44+Math.round(at*RATE),m=Math.round(len*RATE);for(let i=0;i<m&&a+i<b.length;i++)b[a+i]=128+Math.round((Math.floor(i*f*2/RATE)%2?-1:1)*A*Math.min(1,i/80,(m-i)/240))};
-  if(opt.sound){let at=0;for(const x of p){x.t==='work'?tone(at,1320,.55):tone(at,520,.45);for(let g=60;g<x.s;g+=60)if(minuteAt(x,g)){tone(at+g,1040,.1);tone(at+g+.17,1040,.1)}at+=x.s;for(const k of[3,2,1])if(x.s>k)tone(at-k,880,.13)}for(const k of[0,.25,.5])tone(T+k,1320,.2)}
+  const talk=(at,i)=>{const v=voice[i],q=16000/RATE,a=44+Math.round(at*RATE);for(let k=0;k*q<v.length&&a+k<b.length;k++)b[a+k]=128+Math.round(127*loud(((q===1?v[k]:(v[2*k]+(v[2*k+1]??128))/2)-128)/127))};
+  if(opt.sound){let at=0;for(const x of p){x.t==='work'?tone(at,1320,.55):x.t!=='prep'&&spoken()?talk(at,FERTIG):tone(at,520,.45);for(let g=60;g<x.s;g+=60)if(minuteAt(x,g)){if(spoken())talk(at+g,g/60+1);else{tone(at+g,1040,.1);tone(at+g+.17,1040,.1)}}at+=x.s;for(const k of[3,2,1])if(x.s>k)tone(at-k,880,.13)}for(const k of[0,.25,.5])tone(T+k,1320,.2);if(spoken())talk(T+.8,ENDE)}
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 const sigOn=()=>!!run&&!!sigUrl&&!sig.paused;
 function sigStop(){sig.pause();if(sigUrl){sig.removeAttribute('src');URL.revokeObjectURL(sigUrl);sigUrl=null}}
@@ -340,7 +346,7 @@ function media(){const m=navigator.mediaSession;if(!m||!sigUrl)return;const x=ru
     m.setActionHandler('pause',()=>{if(!run?.plan[run.i])return;run.quiet=true;if(run.left==null)toggle();else musicSync()});
     m.setActionHandler('play',()=>{if(!run?.plan[run.i])return;run.quiet=false;if(run.left!=null)toggle();else{musicSync();sigSync()}});
     m.setActionHandler('nexttrack',opt.src==='own'?next:null)}catch{}}
-const demo=()=>{audio();if(opt.bg&&!isYt())try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}setTimeout(()=>{[0,.4,.8].forEach(a=>beep(880,.13,a));beep(1320,.55,1.2)},80)};
+const demo=()=>{audio();if(opt.bg&&!isYt())try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}setTimeout(()=>{[0,.4,.8].forEach(a=>beep(880,.13,a));beep(1320,.55,1.2);if(spoken())say(2,2)},80)};
 $('test').onclick=demo;
 $('sigvol').oninput=e=>{opt.sig=+e.target.value;store('opt',opt)};
 // Nach dem Verstellen zur Probe anhören. Im pausierten Training die Tonspur mit der neuen Lautstärke neu erzeugen
@@ -530,7 +536,7 @@ function loop(){
   let i=run.i,end=run.end;const now=Date.now();
   while(i<run.plan.length&&end<=now){did(i,run.plan[i].s);i++;if(run.plan[i])end+=run.plan[i].s*1000}
   if(i!==run.i){if(!run.plan[i])logRun(true);phase(i,end);signal(run.plan[i]?.t??'done');if(!run.plan[i]){clearInterval(tick);wake(false)}return}
-  sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);const x=run.plan[run.i];if(last!==null&&minuteAt(x,x.s-s)){beep(1040,.1);beep(1040,.1,.17)}last=s}}
+  sigSync();const s=face();if(s!==last){if(s<=3&&s>0&&last!==null)beep(880);const x=run.plan[run.i];if(last!==null&&minuteAt(x,x.s-s)){if(spoken())say((x.s-s)/60+1);else{beep(1040,.1);beep(1040,.1,.17)}}last=s}}
 function closeYt(){clearTimeout(ypTimer);$('ytbox').hidden=true;document.body.classList.remove('yt')}
 function open(){$('setup').hidden=true;$('run').hidden=false;$('prog').innerHTML=bars(run.plan);clearInterval(tick);tick=setInterval(loop,100);show();$('side').hidden=!isYt()||run.nomusic;guard();scrollTo(0,0)}
 function jump(i){didNow();if(i>=run.plan.length)return finish();const ms=run.plan[i].s*1000;if(run.left!=null)run.left=ms;phase(i,Date.now()+ms);if(run.left==null)signal(run.plan[i].t)}
